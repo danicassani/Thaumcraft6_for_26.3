@@ -12,6 +12,26 @@ public final class BookRecipes {
  public static JsonObject get(String key){return VIEWS.has(key)?VIEWS.getAsJsonObject(key):null;}
  public static List<String> expand(String key){var view=get(key);if(view==null||!view.has("choices"))return List.of(key);var keys=new ArrayList<String>();for(var choice:view.getAsJsonArray("choices"))keys.add(choice.getAsString());return List.copyOf(keys);}
  public static ItemStack result(JsonObject view){if(!view.has("infusion_enchantment"))return stack(view.get("result"));String name=view.get("infusion_enchantment").getAsString();var k=thaumcraft.infusion.InfusionEnchantments.Kind.of(name);if(k!=null){var item=new ItemStack(k==thaumcraft.infusion.InfusionEnchantments.Kind.ARCING||k==thaumcraft.infusion.InfusionEnchantments.Kind.ESSENCE?Items.DIAMOND_SWORD:Items.DIAMOND_PICKAXE);return thaumcraft.infusion.InfusionEnchantments.apply(item,k);}var input=stack(view.get("input"));if(name.equals("runic"))return thaumcraft.equipment.EquipmentContent.augment(input);if(name.startsWith("mask_")||name.equals("fortress_goggles"))return thaumcraft.equipment.FortressMasks.apply(input,name);return stack(view.get("result"));}
+ /** The recipe view also retains all choices, so a representative item is never an implied restriction. */
+ public static List<ItemStack> options(JsonElement raw){
+  if(raw==null||raw.isJsonNull())return List.of();
+  if(raw.isJsonArray()){
+   var stacks=new ArrayList<ItemStack>();
+   for(var choice:raw.getAsJsonArray())for(var stack:options(choice))
+    if(stacks.stream().noneMatch(s->ItemStack.isSameItemSameComponents(s,stack)))stacks.add(stack);
+   return List.copyOf(stacks);
+  }
+  String tag=null;
+  if(raw.isJsonPrimitive()&&raw.getAsString().startsWith("#"))tag=raw.getAsString().substring(1);
+  if(raw.isJsonObject()&&raw.getAsJsonObject().has("tag"))tag=raw.getAsJsonObject().get("tag").getAsString();
+  if(tag!=null){
+   var stacks=new ArrayList<ItemStack>();
+   for(var holder:BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM,Identifier.parse(tag))))stacks.add(new ItemStack(holder.value()));
+   return List.copyOf(stacks);
+  }
+  var item=stack(raw);
+  return item.isEmpty()?List.of():List.of(item);
+ }
  public static ItemStack stack(JsonElement raw){
   if(raw==null||raw.isJsonNull())return ItemStack.EMPTY;
   if(raw.isJsonArray()){var a=raw.getAsJsonArray();return a.isEmpty()?ItemStack.EMPTY:stack(a.get(0));}

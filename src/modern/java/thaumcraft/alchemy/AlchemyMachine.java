@@ -37,6 +37,7 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
     private Map<String,Integer> aspects=Map.of();
     private int heat,burn,burnTotal,cook,decay=-100;
     private boolean speedBoost;private long processed,polluted,vented;
+    private long nextPollutionEffect,nextIngredientEffect,nextCraftEffect;
     public int tier(){return getBlockState().is(AlchemyContent.THAUMIUM.get())?1:getBlockState().is(AlchemyContent.VOID.get())?2:0;}
     public int bellows(){return level==null?0:SmelterUpgradeBlock.count(level,worldPosition,sides());}
     private Direction[] sides(){return java.util.Arrays.stream(Direction.values()).filter(d->d.getAxis()!=Direction.Axis.Y&&d!=getBlockState().getValue(AlchemyBlock.FACING)).toArray(Direction[]::new);}
@@ -88,12 +89,32 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
                 var player=item.getOwner() instanceof Player p?p:null;int n=Math.min(64,item.getItem().getCount());for(int i=0;i<n;i++){if(!process(item.getItem(),player))break;}if(item.getItem().isEmpty())item.discard();
             }
             if(server.getGameTime()%10==0)for(var living:server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,area))living.hurt(server.damageSources().hotFloor(),1);
-            if(server.getGameTime()%10==0)server.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,worldPosition.getX()+.5,worldPosition.getY()+.8,worldPosition.getZ()+.5,2,.2,.02,.2,.01);
+            if(server.getGameTime()%4==0)CrucibleEffects.boil(server,worldPosition,waterSurface(),total()>500);
         }
         if(server.getGameTime()%20==0&&heat!=old)sync();
     }
-    private void decayOne(ServerLevel server){if(aspects.isEmpty())return;var keys=aspects.keySet().stream().sorted().toList();String a=keys.get(server.getRandom().nextInt(keys.size()));aspects=AspectAmounts.subtract(aspects,Map.of(a,1));AuraManager.addFlux(server,worldPosition,a.equals("vitium")?1:.25F);changed();}
-    public void dump(){if(!(level instanceof ServerLevel server)||!supported())return;float flux=total()*.25F+aspects.getOrDefault("vitium",0)*.75F;AuraManager.addFlux(server,worldPosition,flux);aspects=Map.of();water.setFluid(FluidStack.EMPTY);heat=0;changed();}
+    private double waterSurface(){return thaumcraft.visual.CrucibleWater.height(water.getFluidAmount(),total());}
+    private void decayOne(ServerLevel server){
+        if(aspects.isEmpty())return;
+        var keys=aspects.keySet().stream().sorted().toList();
+        String aspect=keys.get(server.getRandom().nextInt(keys.size()));
+        aspects=AspectAmounts.subtract(aspects,Map.of(aspect,1));
+        float flux=aspect.equals("vitium")?1:.25F;
+        AuraManager.addFlux(server,worldPosition,flux);
+        if(server.getGameTime()>=nextPollutionEffect){
+            CrucibleEffects.pollution(server,worldPosition,flux,false);
+            nextPollutionEffect=server.getGameTime()+5;
+        }
+        changed();
+    }
+    public void dump(){
+        if(!(level instanceof ServerLevel server)||!supported())return;
+        float flux=total()*.25F+aspects.getOrDefault("vitium",0)*.75F;
+        if(water.getFluidAmount()>0)CrucibleEffects.splash(server,worldPosition,waterSurface(),false);
+        if(flux>0||water.getFluidAmount()>0)CrucibleEffects.pollution(server,worldPosition,flux,true);
+        AuraManager.addFlux(server,worldPosition,flux);
+        aspects=Map.of();water.setFluid(FluidStack.EMPTY);heat=0;changed();
+    }
     /** Consumes one actual stack item only after matching the server's recipe and costs. */
     public boolean process(ItemStack stack,Player player){
         if(!(level instanceof ServerLevel server)||kind()!=AlchemyBlock.Kind.CRUCIBLE||!supported()||heat<=150||water.getFluidAmount()<=0||stack.isEmpty())return false;
@@ -102,12 +123,21 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
         AlchemyRecipe recipe=null;for(var h:matching){var r=(AlchemyRecipe)h.value();if(player!=null&&ResearchService.knows(player,r.research())){recipe=r;break;}}
         if(recipe!=null){
             if(water.getFluidAmount()<50)return false;var next=AspectAmounts.subtract(aspects,recipe.aspects());var result=recipe.result().create();if(!ResearchService.knows(player,recipe.research()))return false;
+            if(server.getGameTime()>=nextCraftEffect){
+                CrucibleEffects.splash(server,worldPosition,waterSurface(),true);
+                nextCraftEffect=server.getGameTime()+4;
+            }
             aspects=next;water.drain(50,IFluidHandler.FluidAction.EXECUTE);stack.shrink(1);ResearchService.recordCraft(player,result);eject(result);decay=-250;changed();return true;
         }
         // A fully prepared but research-locked catalyst is kept rather than silently destroyed.
         if(!matching.isEmpty())return false;
         var value=AspectResolver.item(server,stack);if(value.isEmpty()||(long)total()+AspectAmounts.total(value)>AspectAmounts.LIMIT)return false;
-        var remainder=AlchemyContent.remainder(stack);aspects=AspectAmounts.add(aspects,value);stack.shrink(1);if(!remainder.isEmpty())eject(remainder);decay=-150;changed();return true;
+        var remainder=AlchemyContent.remainder(stack);aspects=AspectAmounts.add(aspects,value);
+        if(server.getGameTime()>=nextIngredientEffect){
+            CrucibleEffects.splash(server,worldPosition,waterSurface(),false);
+            nextIngredientEffect=server.getGameTime()+4;
+        }
+        stack.shrink(1);if(!remainder.isEmpty())eject(remainder);decay=-150;changed();return true;
     }
     private void eject(ItemStack result){if(level instanceof ServerLevel server){var entity=new ItemEntity(server,worldPosition.getX()+.5,worldPosition.getY()+1.1,worldPosition.getZ()+.5,result.copy());entity.setDeltaMovement(0,.18,0);entity.setDefaultPickUpDelay();entity.getPersistentData().putBoolean("thaumcraft:alchemy_output",true);server.addFreshEntity(entity);}}
     public boolean insertEssence(String aspect,int amount,boolean simulate){

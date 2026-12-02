@@ -24,5 +24,5 @@ public final class ResearchContent {
     static{BasicContent.display(BOOK);BasicContent.display(METER);}
     private ResearchContent(){}
     private static Item.Properties properties(String id){return new Item.Properties().setId(ResourceKey.create(Registries.ITEM,SimpleContent.id(id))).stacksTo(1).rarity(Rarity.UNCOMMON);}
-    public static void register(BusGroup bus){COMPONENTS.register(bus);MENUS.register(bus);ScanEffects.register(bus);net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS.addListener(e->{if(CheatSheet.special(e.getItemStack()))e.getToolTip().add(net.minecraft.network.chat.Component.translatable(CheatSheet.allowed()?"research.thaumcraft.cheat_hint":"research.thaumcraft.cheat_disabled"));});}
+    public static void register(BusGroup bus){COMPONENTS.register(bus);MENUS.register(bus);ScanEffects.register(bus);ResearchSounds.register(bus);net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS.addListener(e->{if(CheatSheet.special(e.getItemStack()))e.getToolTip().add(net.minecraft.network.chat.Component.translatable(CheatSheet.allowed()?"research.thaumcraft.cheat_hint":"research.thaumcraft.cheat_disabled"));});}
 }

@@ -18,7 +18,8 @@ public final class ResearchCatalog {
             &&(aspect.isEmpty()||(stack.is(CrystalContent.ESSENCE.get())&&CrystalContent.aspect(stack).equals(aspect))||(stack.is(thaumcraft.alchemy.AlchemyContent.PHIAL.get())&&thaumcraft.alchemy.AlchemyContent.amount(stack)==10&&thaumcraft.alchemy.AlchemyContent.aspect(stack).equals(aspect))||(stack.is(thaumcraft.infusion.CuriosityContent.CURIO.get())&&thaumcraft.infusion.CuriosityContent.variant(stack).equals(aspect)));}
         public String proof(){return id+(aspect.isEmpty()?"":"/"+aspect);}
     }
-    public record Cost(String kind,String category,int amount){public int progression(){return kind.equals("THEORY")?32:16;}}
+    public static int progression(String kind){return kind.equals("THEORY")?32:16;}
+    public record Cost(String kind,String category,int amount){public int progression(){return ResearchCatalog.progression(kind);}}
     public record Stage(String text,List<ItemRequirement> items,List<ItemRequirement> crafts,List<String> research,List<Cost> costs,List<String> recipes,int warp){
         public boolean free(){return items.isEmpty()&&crafts.isEmpty()&&research.isEmpty()&&costs.isEmpty();}
     }
@@ -49,6 +50,9 @@ public final class ResearchCatalog {
     }
     static List<String> strings(JsonObject object,String key){if(!object.has(key))return List.of();var result=new ArrayList<String>();for(var v:object.getAsJsonArray(key))result.add(v.getAsString());return List.copyOf(result);}
     private static List<ItemRequirement> items(JsonObject object,String key){var result=new ArrayList<ItemRequirement>();for(var v:object.getAsJsonArray(key)){var o=v.getAsJsonObject();result.add(new ItemRequirement(o.get("id").getAsString(),o.get("count").getAsInt(),o.has("aspect")?o.get("aspect").getAsString():"",o.get("legacy").getAsString()));}return List.copyOf(result);}
+    public static boolean addendumVisible(KnowledgeState state,Entry entry,Addendum addendum){
+        return knows(state,entry.key())&&addendum.research().stream().allMatch(key->knows(state,key));
+    }
     public static boolean categoryUnlocked(KnowledgeState state,String category){return category.equals("BASICS")||knows(state,"UNLOCK"+category);}
     public static boolean knows(KnowledgeState state,String query){
         if(query==null||query.isEmpty())return true;

@@ -12,6 +12,7 @@ public final class ResearchEvents {
     private ResearchEvents(){}
     public static void register(){
         KnowledgeStore.register();
+        ResearchFeedback.register();
         ScanInspection.register();
         InventoryInspection.register();
         ResearchCommands.register();

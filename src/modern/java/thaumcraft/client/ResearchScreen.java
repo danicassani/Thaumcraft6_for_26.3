@@ -1,132 +1,900 @@
 package thaumcraft.client;
-import com.google.gson.*;
-import java.util.*;
+
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import thaumcraft.Thaumcraft;
-import thaumcraft.research.*;
-/** Original atlas and open-book assets over the existing authoritative research menu. */
+import thaumcraft.crystals.CrystalAspects;
+import thaumcraft.research.AspectCatalog;
+import thaumcraft.research.BookMarkup;
+import thaumcraft.research.ResearchAtlas;
+import thaumcraft.research.ResearchCatalog;
+import thaumcraft.research.ResearchContent;
+import thaumcraft.research.ResearchMenu;
+import thaumcraft.research.ResearchService;
+import thaumcraft.research.ResearchSounds;
+
 @Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> {
- private static final Identifier FRAME=Identifier.parse("thaumcraft:textures/gui/gui_research_browser.png"),BOOK=Identifier.parse("thaumcraft:textures/gui/gui_researchbook.png");
- private static final int[] BACKGROUNDS={1,2,3,4,7,5,6};
- private final ResearchAtlas.Camera[] cameras=new ResearchAtlas.Camera[7];private final boolean[] centered=new boolean[7];
- private final List<ArtButton> nodes=new ArrayList<>(),tabs=new ArrayList<>();private final List<ArtButton> readerControls=new ArrayList<>();
- private int category,pending=-1,spread,lastSelected=-1,lastStage=-1;private boolean reading,dragging;
- private ArtButton advance,shortcut,back,previous,next,center;
- private EditBox search;private final List<ArtButton> results=new ArrayList<>();
- private long transitionAt;private int animatedSpread=-1;private boolean animatedReading;private String pageCache="";private List<List<DrawPart>> textPages=List.of(List.of());
- private record DrawPart(FormattedCharSequence text,BookMarkup.Part part,int y,int height){}
+    private static final Identifier FRAME=ResearchIcons.texture("gui/gui_research_browser");
+    private static final Identifier BOOK=ResearchIcons.texture("gui/gui_researchbook");
+    private static final int[] BACKGROUNDS={1,2,3,4,7,5,6};
+    private static final int INK=0xff493224, MUTED=0xff775d43, PARCHMENT=0xffead5a2;
+    private static final float TEXT_SCALE=.78F;
+    private enum Panel { NONE, KNOWLEDGE, ASPECTS, RECIPES }
+    private enum GoalType { CRAFT, DISCOVER, DELIVER, KNOWLEDGE, WARP }
+    private record Goal(GoalType type, Component title, Component detail, ItemStack item, String icon,
+                        ResearchCatalog.Cost cost, boolean complete) {}
+    private record DrawPart(FormattedCharSequence text,BookMarkup.Part markup,Goal goal,int y,int height){}
+    private record Bookmark(String key,List<String> variants){}
 
- private int mapW,mapH;private int bookX,bookY,bookW,bookH,pageWidth,pageY,pageHeight;private static final float TEXT_SCALE=.75F;
- public ResearchScreen(ResearchMenu m,Inventory i,Component t){super(m,i,t,390,226);for(int c=0;c<7;c++)cameras[c]=new ResearchAtlas.Camera();}
- @SubscribeEvent public static void register(FMLClientSetupEvent e){e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(ResearchContent.MENU.get(),ResearchScreen::new));}
- protected void init(){int oldW=mapW,oldH=mapH;mapW=Math.max(180,width-64);mapH=Math.max(140,height-42);for(int c=0;c<7;c++)if(centered[c])cameras[c].pan((mapW-oldW)/2D,(mapH-oldH)/2D);super.init();leftPos=(width-mapW)/2;topPos=(height-mapH)/2;nodes.clear();tabs.clear();readerControls.clear();results.clear();pageCache="";
-  for(int c=0;c<7;c++){final int chosen=c;tabs.add(addRenderableWidget(new ArtButton(0,0,28,28,Component.translatable("research.thaumcraft.category."+ResearchCatalog.CATEGORIES.get(c)),"tab",c,b->{category=chosen;dragging=false;ensureCentered();position();})));}
-  for(int i=0;i<ResearchCatalog.ENTRIES.size();i++){final int id=i;var e=ResearchCatalog.ENTRIES.get(i);nodes.add(addRenderableWidget(new ArtButton(0,0,32,32,Component.translatable(e.name()),"node",i,b->{minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1000+id);pending=id;dragging=false;})));}
-  center=addRenderableWidget(new ArtButton(0,0,68,16,Component.translatable("research.thaumcraft.atlas_center"),"center",0,b->{centered[category]=false;ensureCentered();position();}));
-  back=reader("back",Component.translatable("research.thaumcraft.atlas_back"),b->returnToMap());previous=reader("previous",Component.translatable("research.thaumcraft.previous"),b->turn(Math.max(0,spread-1)));next=reader("next",Component.translatable("research.thaumcraft.next"),b->turn(Math.min(spreads()-1,spread+1)));shortcut=reader("recipes",Component.translatable("research.thaumcraft.recipe_title"),b->turn(textLeaves()/2));advance=reader("advance",Component.translatable("research.thaumcraft.advance"),b->{minecraft.gameMode.handleInventoryButtonClick(menu.containerId,0);spread=0;});
-  search=addRenderableWidget(new EditBox(font,leftPos+mapW-112,topPos-14,110,12,Component.translatable("research.thaumcraft.search")));search.setHint(Component.translatable("research.thaumcraft.search"));search.setMaxLength(64);search.setResponder(q->position());
-  for(int i=0;i<8;i++){final int slot=i;results.add(addRenderableWidget(new ArtButton(0,0,124,16,Component.empty(),"search",slot,b->openSearchResult(slot))));}
-  bookH=Math.min(height-28,276);bookW=Math.min(width-36,(int)(bookH*512F/362));bookH=Math.round(bookW*362F/512);bookX=(width-bookW)/2;bookY=(height-bookH)/2;pageWidth=Math.round(bookW*.41F);pageY=bookY+40;pageHeight=Math.max(40,bookY+bookH-52-pageY);ensureCentered();position();
- }
- private List<Integer> matches(){if(search==null||search.getValue().isBlank())return List.of();String q=BookMarkup.searchable(search.getValue());var found=new ArrayList<Integer>();for(int i=0;i<ResearchCatalog.ENTRIES.size();i++){var e=ResearchCatalog.ENTRIES.get(i);if(menu.visible(i)&&menu.categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(e.category()))&&BookMarkup.searchable(label(e.name())).contains(q))found.add(i);}return found;}
- private void openSearchResult(int slot){var found=matches();if(slot>=found.size())return;int id=found.get(slot);var e=ResearchCatalog.ENTRIES.get(id);category=ResearchCatalog.CATEGORIES.indexOf(e.category());var t=ResearchAtlas.TOPICS.get(e.key());cameras[category].center(t.x(),t.y(),mapW,mapH);centered[category]=true;search.setValue("");minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1000+id);pending=id;dragging=false;position();}
- private ArtButton reader(String kind,Component label,Button.OnPress press){var b=addRenderableWidget(new ArtButton(0,0,24,14,label,kind,0,press));readerControls.add(b);return b;}
- private boolean inside(double x,double y){return x>=leftPos+3&&x<leftPos+mapW-3&&y>=topPos+3&&y<topPos+mapH-3;}
- private void ensureCentered(){if(centered[category])return;var target=ResearchCatalog.ENTRIES.stream().filter(e->e.category().equals(ResearchCatalog.CATEGORIES.get(category))&&menu.visible(ResearchCatalog.ENTRIES.indexOf(e))).filter(e->menu.stage(ResearchCatalog.ENTRIES.indexOf(e))>0&&menu.stage(ResearchCatalog.ENTRIES.indexOf(e))<=e.stages().size()).findFirst().orElse(null);if(target==null)target=ResearchCatalog.ENTRIES.stream().filter(e->e.category().equals(ResearchCatalog.CATEGORIES.get(category))&&menu.visible(ResearchCatalog.ENTRIES.indexOf(e))).findFirst().orElse(null);var root=ResearchCatalog.BY_KEY.get(category==0?"FIRSTSTEPS":"BASE"+ResearchCatalog.CATEGORIES.get(category));if(root!=null&&menu.visible(ResearchCatalog.ENTRIES.indexOf(root)))target=root;var t=target==null?null:ResearchAtlas.TOPICS.get(target.key());cameras[category].center(t==null?0:t.x(),t==null?0:t.y(),mapW,mapH);centered[category]=true;}
- private void position(){int row=0;for(int c=0;c<7;c++){var b=tabs.get(c);b.visible=!reading&&menu.categoryUnlocked(c);b.active=c!=category;b.setX(leftPos-29);b.setY(topPos+row*29);if(b.visible)row++;}
-  var camera=cameras[category];for(int i=0;i<nodes.size();i++){var b=nodes.get(i);var e=ResearchCatalog.ENTRIES.get(i);var t=ResearchAtlas.TOPICS.get(e.key());int size=(int)Math.round(32*camera.zoom());b.setWidth(size);b.setHeight(size);b.setX(leftPos+(int)Math.round(camera.screenX(t.x()))-size/2);b.setY(topPos+(int)Math.round(camera.screenY(t.y()))-size/2);b.visible=!reading&&menu.validData()&&menu.visible(i)&&e.category().equals(ResearchCatalog.CATEGORIES.get(category))&&b.getX()+size>leftPos&&b.getX()<leftPos+mapW&&b.getY()+size>topPos&&b.getY()<topPos+mapH;}
-  center.visible=!reading;center.setX(leftPos+mapW-70);center.setY(topPos+mapH+3);
-  if(search!=null){search.visible=!reading;var found=matches();for(int i=0;i<results.size();i++){var b=results.get(i);b.visible=!reading&&i<found.size();b.setX(leftPos+mapW-128);b.setY(topPos+5+i*17);if(b.visible){b.setMessage(Component.translatable(ResearchCatalog.ENTRIES.get(found.get(i)).name()));b.setTooltip(Tooltip.create(b.getMessage()));}}}
-  for(var b:readerControls)b.visible=reading;back.setX(bookX);back.setY(Math.max(0,bookY-15));previous.setX(bookX+4);previous.setWidth(18);previous.setY(bookY+bookH-30);next.setX(bookX+bookW-22);next.setWidth(18);next.setY(bookY+bookH-30);shortcut.setX(bookX+bookW/4-Math.min(60,bookW/2-50)/2);shortcut.setY(bookY+bookH-30);shortcut.setWidth(Math.min(60,bookW/2-50));advance.setX(bookX+bookW*3/4-Math.min(80,bookW/2-50)/2);advance.setY(bookY+bookH-30);advance.setWidth(Math.min(80,bookW/2-50));advance.active=menu.ready();shortcut.visible=reading&&!recipeKeys().isEmpty();previous.active=spread>0;next.active=spread+1<spreads();
- }
- public void containerTick(){super.containerTick();if(!menu.validData())return;if(!menu.categoryUnlocked(category))category=0;ensureCentered();if(pending>=0&&menu.selected()==pending&&menu.stage(pending)>0){reading=true;pending=-1;spread=0;}if(lastSelected!=menu.selected()||lastStage!=menu.stage(menu.selected())){lastSelected=menu.selected();lastStage=menu.stage(menu.selected());spread=0;}spread=Math.min(spread,spreads()-1);position();}
- private void turn(int target){if(spread!=target){spread=target;if(minecraft.player!=null)minecraft.player.playSound(net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN,.6F,1);}}
- private void returnToMap(){reading=false;pending=-1;dragging=false;position();}
- public void onClose(){if(reading)returnToMap();else super.onClose();}
- public boolean mouseClicked(MouseButtonEvent e,boolean twice){if(!reading&&results.stream().noneMatch(b->b.visible&&b.isMouseOver(e.x(),e.y()))&&inside(e.x(),e.y())&&(e.button()==InputConstants.MOUSE_BUTTON_RIGHT||e.button()==InputConstants.MOUSE_BUTTON_LEFT&&nodes.stream().noneMatch(b->b.visible&&b.isMouseOver(e.x(),e.y())))){dragging=true;return true;}return super.mouseClicked(e,twice);}
- public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){if(dragging&&!reading){cameras[category].pan(dx,dy);position();return true;}return super.mouseDragged(e,dx,dy);}
- public boolean mouseReleased(MouseButtonEvent e){if(dragging){dragging=false;return true;}return super.mouseReleased(e);}
- public boolean mouseScrolled(double x,double y,double horizontal,double vertical){if(!reading&&inside(x,y)){cameras[category].zoom(vertical,x-leftPos,y-topPos);position();return true;}return super.mouseScrolled(x,y,horizontal,vertical);}
- public boolean keyPressed(net.minecraft.client.input.KeyEvent event){if(search!=null&&search.visible&&search.isFocused()&&event.key()!=InputConstants.KEY_ESCAPE){if(search.keyPressed(event))return true;return false;}return super.keyPressed(event);}
- public String searchQuery(){return search==null?"":search.getValue();}
- public int searchMatches(){return matches().size();}
- public boolean readerLayoutFits(){if(!reading)return true;for(var b:List.of(shortcut,advance,previous,next))if(b.visible&&(b.getX()<bookX||b.getY()<bookY||b.getX()+b.getWidth()>bookX+bookW||b.getY()+b.getHeight()>bookY+bookH))return false;if(pageY+pageHeight>bookY+bookH-50)return false;for(var topic:ResearchCatalog.ENTRIES)if(font.split(Component.translatable(topic.name()),(int)(pageWidth/.8F)).size()>2)return false;layoutText();for(var page:textPages)for(var part:page)if(part.y()+part.height()>(int)(pageHeight/TEXT_SCALE))return false;return previous.getX()+previous.getWidth()<=shortcut.getX()&&shortcut.getX()+shortcut.getWidth()<=advance.getX()&&advance.getX()+advance.getWidth()<=next.getX();}
- public String layoutDescription(){return "GUI "+width+"x"+height+"; book "+bookX+","+bookY+" "+bookW+"x"+bookH+"; text bottom "+(pageY+pageHeight)+"; Recipe "+shortcut.getX()+","+shortcut.getY()+"; Continue "+advance.getX()+","+advance.getY();}
- public boolean mapView(){return !reading;}public int currentCategory(){return category;}public double zoom(){return cameras[category].zoom();}
- public double[] nodeCenter(String key){var b=nodes.get(ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get(key)));return new double[]{b.getX()+b.getWidth()/2D,b.getY()+b.getHeight()/2D};}
- public int visibleTopics(){return (int)nodes.stream().filter(b->b.visible).count();}
-    private ResearchCatalog.Entry entry(){int i=menu.selected();return i>=0&&i<ResearchCatalog.ENTRIES.size()?ResearchCatalog.ENTRIES.get(i):null;}
-    private ResearchCatalog.Stage stage(){var e=entry();if(e==null||menu.stage(menu.selected())<=0)return null;return e.stages().get(Math.min(menu.stage(menu.selected()),e.stages().size())-1);}
-    private String label(String key){return Component.translatable(key).getString();}
-    private String itemName(ResearchCatalog.ItemRequirement r){if(r.legacy().contains("enchanted_placeholder"))return label(r.legacy().contains("id:0s")?"equipment.thaumcraft.protection_requirement":r.legacy().contains("id:33s")?"equipment.thaumcraft.silk_requirement":r.legacy().contains("id:35s")?"equipment.thaumcraft.fortune_requirement":"infusion.thaumcraft.sharpness_requirement");if(r.id().equals("thaumcraft:curio")&&!r.aspect().isEmpty())return label("item.thaumcraft.curio."+r.aspect());var o=new JsonObject();o.addProperty("id",r.id());o.addProperty("aspect",r.aspect());var s=BookRecipes.stack(o);return s.isEmpty()?label("research.thaumcraft.process_page"):s.getHoverName().getString();}
-    private String researchName(String key){var parts=key.replaceFirst("^~","").split("@",2);var e=ResearchCatalog.BY_KEY.get(parts[0]);if(e!=null)return parts.length==2?Component.translatable("research.thaumcraft.goal_stage",Component.translatable(e.name()),parts[1]).getString():label(e.name());String flag=key.replaceFirst("^!","");if(key.equals("!gotthaumonomicon"))return label("research.thaumcraft.goal.gotthaumonomicon");if(thaumcraft.crystals.CrystalAspects.COLORS.containsKey(flag))return label("tc.aspect."+flag);return Component.translatableWithFallback("research.thaumcraft.goal."+flag,flag.replace('_',' ')).getString();}
-    private List<ResearchCatalog.Addendum> addenda(){var e=entry();if(e==null)return List.of();var result=new ArrayList<ResearchCatalog.Addendum>();for(int i=0;i<e.addenda().size();i++)if(menu.addendumVisible(menu.selected(),i))result.add(e.addenda().get(i));return result;}
-    private String body(){
-        if(!menu.validData())return label("research.thaumcraft.invalid");var e=entry();var page=stage();if(e==null)return "";
-        if(page==null)return label("research.thaumcraft.parents")+" "+String.join(", ",e.parents().stream().map(this::researchName).toList());
-        var prose=label(page.text());var text=new StringBuilder();
-        if(menu.stage(menu.selected())<=e.stages().size()){int goal=0;
-            for(var r:page.crafts())text.append(menu.requirementDone(goal++)?"✓ ":"○ ").append(label("research.thaumcraft.craft")).append(' ').append(itemName(r)).append('\n');
-            for(var r:page.research())text.append(menu.requirementDone(goal++)?"✓ ":"○ ").append(label("research.thaumcraft.discover")).append(' ').append(researchName(r)).append('\n');
-            for(var r:page.items())text.append(menu.requirementDone(goal++)?"✓ ":"○ ").append(label("research.thaumcraft.deliver")).append(' ').append(r.count()).append(" × ").append(itemName(r)).append('\n');
-            for(var r:page.costs())text.append(menu.requirementDone(goal++)?"✓ ":"○ ").append(label("research.thaumcraft.cost")).append(' ').append(r.amount()).append(' ').append(label("research.thaumcraft.points."+r.kind().toLowerCase(Locale.ROOT))).append(" (").append(label("research.thaumcraft.category."+r.category())).append(")\n");
-        }text.append("\n").append(prose);for(var a:addenda())text.append("<PAGE>").append(label("research.thaumcraft.addendum")).append("<BR>").append(label(a.text()));return text.toString();
+    private final ResearchAtlas.Camera[] cameras=new ResearchAtlas.Camera[7];
+    private final boolean[] centered=new boolean[7];
+    private final boolean[] seen=new boolean[ResearchCatalog.ENTRIES.size()];
+    private final List<ArtButton> nodes=new ArrayList<>(),tabs=new ArrayList<>(),results=new ArrayList<>(),recipeRows=new ArrayList<>();
+    private boolean reading,dragging,observedCatalog;
+    private int category,pending=-1,spread,lastSelected=-1,lastStage=-1;
+    private int mapW,mapH,bookX,bookY,bookW,bookH,pageWidth,pageY,pageHeight,panelPage;
+    private int animatedSpread=-1,animationDirection=1;
+    private long transitionAt;
+    private Panel panel=Panel.NONE;
+    private ArtButton advance,shortcut,back,previous,next,center,knowledge,aspects,recipeIndex;
+    private final List<ArtButton> variantButtons=new ArrayList<>();
+    private EditBox search;
+    private String pageCache="";
+    private List<Bookmark> bookmarks=List.of();
+    private int[] variant=new int[0];
+    private List<List<DrawPart>> textPages=List.of(List.of());
+
+    public ResearchScreen(ResearchMenu menu,Inventory inventory,Component title){
+        super(menu,inventory,title,390,226);
+        Arrays.setAll(cameras,i->new ResearchAtlas.Camera());
     }
-    private List<String> recipeKeys(){var p=stage();if(p==null)return List.of();var keys=new ArrayList<String>();for(var key:p.recipes())keys.addAll(BookRecipes.expand(key));for(var a:addenda())for(var key:a.recipes())for(var expanded:BookRecipes.expand(key))if(!keys.contains(expanded))keys.add(expanded);for(var r:p.crafts())if(BookRecipes.get(r.id())!=null&&!keys.contains(r.id()))keys.add(r.id());return keys;}
 
- public List<String> illustratedRecipes(){return List.copyOf(recipeKeys());}
- private void layoutText(){String key=body()+"\u0000"+pageWidth+":"+pageHeight;if(key.equals(pageCache))return;pageCache=key;var pages=new ArrayList<List<DrawPart>>();var page=new ArrayList<DrawPart>();pages.add(page);int y=0,limit=(int)(pageHeight/TEXT_SCALE),lineWidth=(int)(pageWidth/TEXT_SCALE);for(var part:BookMarkup.parse(body())){if(part.kind()==BookMarkup.Kind.PAGE){if(!page.isEmpty()){page=new ArrayList<>();pages.add(page);y=0;}continue;}if(part.kind()==BookMarkup.Kind.TEXT){for(var line:font.split(BookMarkup.formatted(part.text()),lineWidth)){if(y+10>limit&&!page.isEmpty()){page=new ArrayList<>();pages.add(page);y=0;}page.add(new DrawPart(line,null,y,10));y+=10;}continue;}int h=switch(part.kind()){case BREAK->8;case LINE,DIVIDER->10;case IMAGE->Math.min(limit-4,(int)(part.image().height()*part.image().scale()*Math.min(1,lineWidth/(part.image().width()*part.image().scale())))+4);default->0;};if(y+h>limit&&!page.isEmpty()){page=new ArrayList<>();pages.add(page);y=0;}page.add(new DrawPart(null,part,y,h));y+=h;}textPages=pages.stream().map(List::copyOf).toList();}
- private int textLeaves(){layoutText();return textPages.size();}
- private int leaves(){return textLeaves()+recipeKeys().size();}private int spreads(){return Math.max(1,(leaves()+1)/2);}
- public List<String> shownRecipes(){var keys=recipeKeys();var shown=new ArrayList<String>();for(int leaf=spread*2;leaf<=spread*2+1;leaf++){int i=leaf-textLeaves();if(i>=0&&i<keys.size())shown.add(keys.get(i));}return List.copyOf(shown);}
- public String currentRecipe(){var keys=shownRecipes();return keys.isEmpty()?"":keys.getFirst();}
- public boolean showingTextPart(BookMarkup.Kind kind){layoutText();for(int leaf=spread*2;leaf<=spread*2+1&&leaf<textPages.size();leaf++)if(textPages.get(leaf).stream().anyMatch(p->p.part()!=null&&p.part().kind()==kind))return true;return false;}
- protected void extractLabels(GuiGraphicsExtractor g,int x,int y){}
- private void line(GuiGraphicsExtractor g,int x1,int y1,int x2,int y2,int color){double length=Math.hypot(x2-x1,y2-y1);if(length<1)return;g.pose().pushMatrix();g.pose().translate(x1,y1);g.pose().rotate((float)Math.atan2(y2-y1,x2-x1));g.fill(0,0,(int)Math.ceil(length),1,color);g.pose().popMatrix();}
- private void atlas(GuiGraphicsExtractor g,int mx,int my){var camera=cameras[category];g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);int u=Math.floorMod((int)(-camera.x()/4),256),v=Math.floorMod((int)(-camera.y()/4),256);float sampleScale=Math.min(2,768F/Math.max(mapW,mapH));g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse("thaumcraft:textures/gui/gui_research_back_"+BACKGROUNDS[category]+".png"),leftPos,topPos,u,v,mapW,mapH,Math.round(mapW*sampleScale),Math.round(mapH*sampleScale),1024,1024);
-  for(int i=0;i<nodes.size();i++){var child=nodes.get(i);if(!child.visible)continue;for(var query:ResearchCatalog.ENTRIES.get(i).parents()){var parent=ResearchCatalog.BY_KEY.get(query.replaceFirst("^~","").split("@")[0]);if(parent==null)continue;var p=nodes.get(ResearchCatalog.ENTRIES.indexOf(parent));if(!menu.visible(ResearchCatalog.ENTRIES.indexOf(parent))||!parent.category().equals(ResearchCatalog.CATEGORIES.get(category)))continue;int x1=p.getX()+p.getWidth()/2,y1=p.getY()+p.getHeight()/2,x2=child.getX()+child.getWidth()/2,y2=child.getY()+child.getHeight()/2;line(g,x1,y1,x2,y2,0x806f6391);line(g,x1,y1-1,x2,y2-1,0xffc4ad80);}}
-  g.disableScissor();g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,48,16,mapW,3,64,16,256,256);g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos+mapH-3,48,16,mapW,3,64,16,256,256);g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,16,48,3,mapH,16,64,256,256);g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos+mapW-3,topPos,16,48,3,mapH,16,64,256,256);
-  g.text(font,title,leftPos,topPos-12,0xffead5a2,true);g.text(font,font.substrByWidth(Component.translatable("research.thaumcraft.category."+ResearchCatalog.CATEGORIES.get(category)),Math.max(20,mapW/2-114)).getString(),leftPos+mapW/2,topPos-12,0xffead5a2,true);g.text(font,Component.translatable("research.thaumcraft.points_short",menu.points(false,category)/16,menu.points(true,category)/32),leftPos,topPos+mapH+6,0xffead5a2,true);
- }
- private void book(GuiGraphicsExtractor g,int mx,int my){g.blit(RenderPipelines.GUI_TEXTURED,BOOK,bookX,bookY,0,0,bookW,bookH,512,362,512,512);var e=entry();if(e==null)return;int texts=textLeaves();var keys=recipeKeys();for(int side=0;side<2;side++){int leaf=spread*2+side;if(leaf>=leaves())continue;int x=bookX+Math.round(bookW*(side==0?.06F:.535F));g.enableScissor(x-1,bookY+8,x+pageWidth+1,bookY+bookH-47);if(leaf<texts){g.pose().pushMatrix();g.pose().translate(x,bookY+10);g.pose().scale(.8F,.8F);int hy=0;for(var titleLine:font.split(Component.translatable(e.name()),(int)(pageWidth/.8F))){g.text(font,titleLine,0,hy,0xff493224,false);hy+=10;}g.pose().popMatrix();g.pose().pushMatrix();g.pose().translate(x,bookY+29);g.pose().scale(.65F,.65F);g.text(font,Component.translatable("research.thaumcraft.stage",Math.min(menu.stage(menu.selected()),e.stages().size()),e.stages().size()),0,0,0xff775d43,false);g.pose().popMatrix();g.pose().pushMatrix();g.pose().translate(x,pageY);g.pose().scale(TEXT_SCALE,TEXT_SCALE);for(var part:textPages.get(leaf)){if(part.text()!=null)g.text(font,part.text(),0,part.y(),0xff382d24,false);else if(part.part().kind()==BookMarkup.Kind.IMAGE){var im=part.part().image();float factor=Math.min(1,Math.min(pageWidth/TEXT_SCALE/(im.width()*im.scale()),(part.height()-4F)/(im.height()*im.scale())));int w=Math.round(im.width()*im.scale()*factor),h=Math.round(im.height()*im.scale()*factor);g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse(im.texture()),Math.round((pageWidth/TEXT_SCALE-w)/2),part.y()+2,im.x(),im.y(),w,h,im.width(),im.height(),256,256);}else if(part.part().kind()==BookMarkup.Kind.LINE||part.part().kind()==BookMarkup.Kind.DIVIDER){boolean div=part.part().kind()==BookMarkup.Kind.DIVIDER;int w=div?140:95;g.blit(RenderPipelines.GUI_TEXTURED,BOOK,Math.round((pageWidth/TEXT_SCALE-w)/2),part.y()+2,div?28:24,div?192:184,w,6,256,256);}}g.pose().popMatrix();}else{float scale=Math.min(pageWidth/160F,(bookH-72F)/170F);g.pose().pushMatrix();g.pose().translate(x,bookY+bookH*.07F);g.pose().scale(scale,scale);recipe(g,keys.get(leaf-texts),mx,my,x,bookY+bookH*.07F,scale);g.pose().popMatrix();}g.disableScissor();g.pose().pushMatrix();g.pose().translate(x+pageWidth/2-4,bookY+bookH-44);g.pose().scale(.65F,.65F);g.text(font,Integer.toString(leaf+1),0,0,0xff775d43,false);g.pose().popMatrix();}if(animatedSpread!=spread||animatedReading!=reading){transitionAt=System.currentTimeMillis();animatedSpread=spread;animatedReading=reading;}float fade=1-Math.clamp((System.currentTimeMillis()-transitionAt)/180F,0,1);if(fade>0){g.fill(bookX+bookW/2,bookY+4,bookX+bookW-5,bookY+bookH-25,((int)(fade*110)<<24)|0xf2e5c8);int fold=bookX+bookW/2+Math.round(bookW*.47F*(1-fade));g.fill(fold-3,bookY+7,fold,bookY+bookH-27,((int)(fade*100)<<24)|0x63452b);g.fill(fold,bookY+7,fold+2,bookY+bookH-27,((int)(fade*180)<<24)|0xffefce);}}
- private void icon(GuiGraphicsExtractor g,ItemStack stack,int x,int y,int mx,int my,double ox,double oy,float scale){if(stack.isEmpty())return;g.item(stack,x,y);g.itemDecorations(font,stack,x,y);double px=ox+x*scale,py=oy+y*scale;if(mx>=px&&mx<px+16*scale&&my>=py&&my<py+16*scale)g.setTooltipForNextFrame(font,stack,mx,my);}
- private void recipe(GuiGraphicsExtractor g,String key,int mx,int my,double ox,double oy,float scale){var view=BookRecipes.get(key);if(view==null){int y=20;for(var l:font.split(Component.translatable("research.thaumcraft.process_page"),158)){g.text(font,l,0,y,0xff493224,false);y+=10;}return;}var result=BookRecipes.result(view);int yy=0;for(var l:font.split(result.getHoverName(),158)){g.text(font,l,0,yy,0xff493224,false);yy+=10;}String kind=view.get("kind").getAsString();int ky=yy+3;for(var kindLine:font.split(Component.translatable("research.thaumcraft.recipe_kind."+kind),158)){g.text(font,kindLine,0,ky,0xff775d43,false);ky+=10;}if(kind.equals("blueprint")){blueprint(g,view,mx,my,ox,oy,scale,yy+17);return;}var grid=view.getAsJsonArray("grid");for(int i=0;i<grid.size()&&i<9;i++)icon(g,BookRecipes.stack(grid.get(i)),5+(i%3)*20,40+(i/3)*20,mx,my,ox,oy,scale);g.text(font,"→",82,64,0xff775d43,false);icon(g,result,119,61,mx,my,ox,oy,scale);if(view.has("input"))icon(g,BookRecipes.stack(view.get("input")),81,40,mx,my,ox,oy,scale);
-  if(view.has("vis")&&view.get("vis").getAsInt()>0)g.text(font,Component.translatable("research.thaumcraft.recipe_cost",view.get("vis").getAsInt()),5,104,0xff775d43,false);
-  if(view.has("crystals")){int i=0;for(var a:thaumcraft.crafting.ArcaneRecipe.PRIMALS)if(view.getAsJsonObject("crystals").has(a)){var s=thaumcraft.crystals.CrystalContent.essence(a,view.getAsJsonObject("crystals").get(a).getAsInt());icon(g,s,5+i%6*24,120+i/6*20,mx,my,ox,oy,scale);i++;}}
-  if(view.has("aspects")){int i=0;for(var cost:view.getAsJsonObject("aspects").entrySet()){int x=5+i%4*38,y=105+i/4*20;i++;g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse("thaumcraft:textures/aspects/"+cost.getKey()+".png"),x,y,0,0,14,14,32,32,32,32,0xff000000|thaumcraft.crystals.CrystalAspects.COLORS.get(cost.getKey()));g.text(font,cost.getValue().getAsString(),x+15,y+4,0xff493224,false);double px=ox+x*scale,py=oy+y*scale;if(mx>=px&&mx<px+14*scale&&my>=py&&my<py+14*scale)g.setTooltipForNextFrame(Component.translatable("tc.aspect."+cost.getKey()),mx,my);}}
-  if(view.has("optional_tag")&&BookRecipes.stack(new JsonPrimitive("#"+view.get("optional_tag").getAsString())).isEmpty()){icon(g,new ItemStack(net.minecraft.world.item.Items.BARRIER),25,60,mx,my,ox,oy,scale);int uy=25;for(var line:font.split(Component.translatable("research.thaumcraft.diagram.unavailable"),158)){g.text(font,line,0,uy,0xff992f28,false);uy+=10;}}
-  if(view.has("note")){int ny=kind.equals("crucible")?142:115;for(var l:font.split(Component.translatable(view.get("note").getAsString()),158)){g.text(font,l,0,ny,0xff775d43,false);ny+=10;}}
-  if(kind.equals("salis_mundus")){int y=143;for(var l:font.split(Component.translatable("research.thaumcraft.recipe_returned"),158)){g.text(font,l,0,y,0xff775d43,false);y+=10;}}
- }
- private void blueprint(GuiGraphicsExtractor g,JsonObject view,int mx,int my,double ox,double oy,float scale,int y){var layers=view.getAsJsonArray("layers");var palette=view.getAsJsonObject("palette");int base=y+10,max=0;for(int n=0;n<layers.size();n++){var rows=layers.get(n).getAsJsonArray();int size=14,x0=n*53+4;g.text(font,Integer.toString(n+1),x0+14,y,0xff775d43,false);for(int z=0;z<rows.size();z++){String row=rows.get(z).getAsString();for(int x=0;x<row.length();x++){int px=x0+x*size,py=base+z*size;g.fill(px,py,px+size-1,py+size-1,0x18634d32);var item=palette.get(String.valueOf(row.charAt(x)));if(item!=null){g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(size/16F,size/16F);icon(g,BookRecipes.stack(item),0,0,mx,my,ox+px*scale,oy+py*scale,scale*size/16F);g.pose().popMatrix();}}}max=Math.max(max,rows.size()*size);}int noteY=base+max+7;for(var line:font.split(Component.translatable(view.get("note").getAsString()),158)){g.text(font,line,0,noteY,0xff775d43,false);noteY+=10;}}
- public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){super.extractBackground(g,mx,my,partial);if(reading)book(g,mx,my);else{animatedReading=false;atlas(g,mx,my);}}
- private void topicIcon(GuiGraphicsExtractor g,ResearchAtlas.Topic topic,int x,int y,int size){if(topic.icons().isEmpty())return;var icon=topic.icons().get((int)(System.currentTimeMillis()/1200%topic.icons().size()));if(icon.has("texture")){int w=icon.get("width").getAsInt(),h=icon.get("height").getAsInt(),cell=Math.min(w,h),frames=Math.max(w,h)/cell,frame=(int)(System.currentTimeMillis()/160%frames);g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse(icon.get("texture").getAsString()),x,y,w>h?frame*cell:0,h>w?frame*cell:0,size,size,cell,cell,w,h);}else{var stack=BookRecipes.stack(icon);g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(size/16F,size/16F);g.item(stack,0,0);g.pose().popMatrix();}}
- private final class ArtButton extends Button {
-  final String kind;final int ref;
-  ArtButton(int x,int y,int w,int h,Component text,String kind,int ref,OnPress press){super(x,y,w,h,text,press,DEFAULT_NARRATION);this.kind=kind;this.ref=ref;setTooltip(Tooltip.create(text));}
-  public boolean isMouseOver(double x,double y){return (!kind.equals("node")||inside(x,y))&&super.isMouseOver(x,y);}
-  protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float partial){int x=getX(),y=getY(),w=getWidth(),h=getHeight();if(kind.equals("node")){g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);var e=ResearchCatalog.ENTRIES.get(ref);var t=ResearchAtlas.TOPICS.get(e.key());int u=t.meta().contains("ROUND")?144:t.meta().contains("HEX")?112:80,v=t.meta().contains("HIDDEN")?80:48;g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,u,v,w,h,32,32,256,256);if(t.meta().contains("SPIKY"))g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,176,v,w,h,32,32,256,256);topicIcon(g,t,x+w/4,y+h/4,w/2);if(menu.stage(ref)>e.stages().size())g.text(font,"✓",x+w-7,y+h-9,0xff7be289,true);else if(menu.stage(ref)>0)g.fill(x+w/2-2,y+h-3,x+w/2+2,y+h-1,0xfff8d27b);if(isHovered){int alpha=35+(int)(15*Math.sin(System.currentTimeMillis()/150D));g.fill(x+3,y+3,x+w-3,y+h-3,(alpha<<24)|0xffe6b2);g.fill(x+4,y+h-1,x+w-4,y+h,0xffebd49c);}g.disableScissor();return;}
-   if(kind.equals("tab")){g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,80,ref==category?80:48,w,h,32,32,256,256);String tex=ref==0?"textures/items/thaumonomicon_cheat.png":"textures/research/cat_"+ResearchCatalog.CATEGORIES.get(ref).toLowerCase(Locale.ROOT)+".png";g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse("thaumcraft:"+tex),x+6,y+6,0,0,16,16,32,32);return;}
-   if(kind.equals("previous")||kind.equals("next")||kind.equals("back")){if(!active)return;g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,kind.equals("next")?320:80,kind.equals("next")?448:408,w,h,kind.equals("next")?16:24,16,512,512);return;}
-   if(kind.equals("recipes")||kind.equals("advance")||kind.equals("search"))g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
-   int color=reading?(active?0xff67341f:0xff9c8972):0xffead5a2;g.pose().pushMatrix();g.pose().translate(x,y+(h-7)/2F);g.pose().scale(.8F,.8F);String caption=font.substrByWidth(getMessage(),(int)((w-6)/.8F)).getString();g.text(font,caption,Math.round((w/.8F-font.width(caption))/2),0,color,!reading);g.pose().popMatrix();if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:0xffead5a2);
-  }
- }
+    @SubscribeEvent public static void register(FMLClientSetupEvent event){
+        event.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(ResearchContent.MENU.get(),ResearchScreen::new));
+    }
+
+    private Component message(String key,Object... values){return Component.translatable("research.thaumcraft."+key,values);}
+    private String label(String key){return Component.translatable(key).getString();}
+
+    @Override protected void init(){
+        int oldW=mapW,oldH=mapH;
+        mapW=Math.max(150,width-64);mapH=Math.max(130,height-42);
+        for(int i=0;i<7;i++)if(centered[i])cameras[i].pan((mapW-oldW)/2D,(mapH-oldH)/2D);
+        super.init();
+        leftPos=(width-mapW)/2;topPos=(height-mapH)/2;
+        nodes.clear();tabs.clear();results.clear();recipeRows.clear();variantButtons.clear();pageCache="";
+        for(int i=0;i<7;i++){
+            int tab=i;
+            tabs.add(button("tab",i,ResearchIcons.name(i),b->{
+                category=tab;dragging=false;ensureCentered();position();
+            }));
+        }
+        for(int i=0;i<ResearchCatalog.ENTRIES.size();i++){
+            int id=i;
+            nodes.add(button("node",id,Component.translatable(ResearchCatalog.ENTRIES.get(id).name()),b->open(id)));
+        }
+        center=button("center",0,message("atlas_center"),b->{centered[category]=false;ensureCentered();position();});
+        back=button("back",0,message("atlas_back"),b->{if(panel==Panel.NONE)returnToMap();else toggle(Panel.NONE);});
+        previous=button("previous",0,message("previous"),b->step(-1));
+        next=button("next",0,message("next"),b->step(1));
+        shortcut=button("recipes",0,message("recipe_title"),b->turn(textLeaves()/2));
+        advance=button("advance",0,message("advance"),b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,menu.advanceButton()));
+        knowledge=button("knowledge",0,message("knowledge_panel"),b->toggle(Panel.KNOWLEDGE));
+        aspects=button("aspects",0,message("aspects_panel"),b->toggle(Panel.ASPECTS));
+        recipeIndex=button("recipe_index",0,message("recipe_index"),b->toggle(Panel.RECIPES));
+        for(int side=0;side<2;side++)for(int direction=-1;direction<=1;direction+=2){
+            int leafSide=side,delta=direction;
+            variantButtons.add(button("variant",direction,message(direction<0?"previous_variant":"next_variant"),b->variant(leafSide,delta)));
+        }
+        search=addRenderableWidget(new EditBox(font,leftPos+mapW-112,topPos-14,110,12,message("search")));
+        search.setHint(message("search"));search.setMaxLength(64);search.setResponder(query->position());
+        for(int i=0;i<8;i++){
+            int row=i;
+            results.add(button("search",i,Component.empty(),b->{
+                var found=matches();
+                if(row<found.size())open(found.get(row));
+            }));
+            recipeRows.add(button("recipe_row",i,Component.empty(),b->{
+                int index=panelPage*8+row;
+                if(index<bookmarks.size()){
+                    toggle(Panel.NONE);
+                    turn((textLeaves()+index)/2);
+                }
+            }));
+        }
+        bookH=Math.min(height-26,284);
+        bookW=Math.min(width-38,(int)(bookH*512F/362));
+        bookH=Math.round(bookW*362F/512);
+        bookX=(width-bookW)/2;bookY=(height-bookH)/2;
+        pageWidth=Math.round(bookW*.41F);pageY=bookY+37;
+        pageHeight=Math.max(36,bookY+bookH-54-pageY);
+        ensureCentered();position();
+    }
+
+    private ArtButton button(String art,int index,Component title,Button.OnPress press){
+        return addRenderableWidget(new ArtButton(art,index,title,press));
+    }
+    private void place(ArtButton button,int x,int y,int w,int h,boolean visible,boolean enabled){
+        button.setX(x);button.setY(y);button.setWidth(Math.max(8,w));button.setHeight(h);
+        button.visible=visible;button.active=visible&&enabled;
+    }
+
+    private List<Integer> matches(){
+        if(search==null||search.getValue().isBlank())return List.of();
+        String query=BookMarkup.searchable(search.getValue());
+        var found=new ArrayList<Integer>();
+        for(int i=0;i<nodes.size();i++){
+            var entry=ResearchCatalog.ENTRIES.get(i);
+            if(menu.visible(i)&&menu.categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(entry.category()))
+                &&BookMarkup.searchable(label(entry.name())).contains(query))found.add(i);
+        }
+        return found;
+    }
+
+    private void open(int index){
+        if(!menu.canOpen(index))return;
+        if(!search.getValue().isBlank()){
+            var entry=ResearchCatalog.ENTRIES.get(index);
+            category=ResearchCatalog.CATEGORIES.indexOf(entry.category());
+            var topic=ResearchAtlas.TOPICS.get(entry.key());
+            cameras[category].center(topic.x(),topic.y(),mapW,mapH);
+            centered[category]=true;
+            search.setValue("");
+        }
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId,ResearchMenu.openButton(index));
+        pending=index;dragging=false;
+    }
+
+    private boolean inside(double x,double y){
+        return x>=leftPos+3&&x<leftPos+mapW-3&&y>=topPos+3&&y<topPos+mapH-3;
+    }
+    private void ensureCentered(){
+        if(centered[category])return;
+        String group=ResearchCatalog.CATEGORIES.get(category);
+        var target=ResearchCatalog.BY_KEY.get(category==0?"FIRSTSTEPS":"BASE"+group);
+        if(target==null||!menu.visible(ResearchCatalog.ENTRIES.indexOf(target)))
+            target=ResearchCatalog.ENTRIES.stream().filter(e->e.category().equals(group)&&menu.visible(ResearchCatalog.ENTRIES.indexOf(e))).findFirst().orElse(null);
+        var topic=target==null?null:ResearchAtlas.TOPICS.get(target.key());
+        cameras[category].center(topic==null?0:topic.x(),topic==null?0:topic.y(),mapW,mapH);
+        centered[category]=true;
+    }
+
+    private void position(){
+        int row=0;
+        for(int i=0;i<tabs.size();i++){
+            boolean shown=!reading&&menu.categoryUnlocked(i);
+            int step=Math.min(29,Math.max(19,(height-topPos-9)/7));
+            place(tabs.get(i),leftPos-29,topPos+row*step,28,Math.min(28,step),shown,i!=category);
+            if(shown)row++;
+        }
+        var camera=cameras[category];
+        for(int i=0;i<nodes.size();i++){
+            var entry=ResearchCatalog.ENTRIES.get(i);
+            var topic=ResearchAtlas.TOPICS.get(entry.key());
+            int size=(int)Math.round(32*camera.zoom());
+            int x=leftPos+(int)Math.round(camera.screenX(topic.x()))-size/2,y=topPos+(int)Math.round(camera.screenY(topic.y()))-size/2;
+            boolean visible=!reading&&menu.validData()&&menu.visible(i)&&entry.category().equals(ResearchCatalog.CATEGORIES.get(category))
+                &&x+size>leftPos&&x<leftPos+mapW&&y+size>topPos&&y<topPos+mapH;
+            var node=nodes.get(i);
+            place(node,x,y,size,size,visible,menu.canOpen(i));
+            if(visible)node.tip(topicTip(i));
+        }
+        place(center,leftPos+mapW-70,topPos+mapH+3,68,16,!reading,true);
+        if(search!=null){
+            search.visible=!reading;
+            var found=matches();
+            for(int i=0;i<results.size();i++){
+                var button=results.get(i);
+                boolean visible=!reading&&i<found.size();
+                place(button,leftPos+mapW-128,topPos+5+i*17,124,16,visible,visible&&menu.canOpen(found.get(i)));
+                if(visible){button.setMessage(nodes.get(found.get(i)).getMessage());button.tip(topicTip(found.get(i)));}
+            }
+        }
+        positionReader();
+    }
+
+    private void positionReader(){
+        int footer=bookY+bookH-29;
+        boolean normal=reading&&panel==Panel.NONE;
+        var entry=entry();
+        boolean current=reading&&entry!=null&&menu.stage(menu.selected())>0&&menu.stage(menu.selected())<=entry.stages().size();
+        int prevAt=panel==Panel.NONE?spread:panelPage,max=panel==Panel.NONE?spreads():panelPages();
+        place(back,bookX,Math.max(0,bookY-15),22,14,reading,true);
+        place(previous,bookX+7,footer,18,14,reading&&max>1,prevAt>0);
+        place(next,bookX+bookW-25,footer,18,14,reading&&max>1,prevAt+1<max);
+        int shortcutWidth=Math.min(65,bookW/2-49),advanceWidth=Math.min(110,bookW/2-49);
+        place(shortcut,bookX+bookW/4-shortcutWidth/2,footer,shortcutWidth,14,normal&&!bookmarks.isEmpty(),true);
+        place(advance,bookX+3*bookW/4-advanceWidth/2,footer,advanceWidth,14,normal&&current,menu.ready());
+        if(current){
+            boolean completes=ResearchService.nextStage(entry,menu.stage(menu.selected()))>entry.stages().size();
+            advance.setMessage(message(completes?"complete_action":"advance"));
+            if(menu.ready())advance.tip(advance.getMessage());
+            else{
+                var tooltip=message("unmet_requirements").copy();
+                for(var goal:goals())if(!goal.complete()&&goal.type()!=GoalType.WARP)tooltip.append("\n").append(goal.title());
+                advance.tip(tooltip);
+            }
+        }
+        place(knowledge,Math.max(2,bookX-23),bookY+20,22,18,reading&&completed("KNOWLEDGETYPES"),true);
+        place(aspects,Math.max(2,bookX-23),bookY+43,22,18,reading&&completed("FIRSTSTEPS"),true);
+        place(recipeIndex,Math.min(width-22,bookX+bookW+1),bookY+21,22,18,reading&&!bookmarks.isEmpty(),true);
+        for(int i=0;i<variantButtons.size();i++){
+            int side=i/2,leaf=spread*2+side-textLeaves(),dir=i%2;
+            boolean visible=normal&&leaf>=0&&leaf<bookmarks.size()&&bookmarks.get(leaf).variants().size()>1;
+            int x=pageX(side)+pageWidth/2+(dir==0?-32:17);
+            place(variantButtons.get(i),x,bookY+bookH-49,15,12,visible,true);
+        }
+        for(int i=0;i<recipeRows.size();i++){
+            int index=panelPage*8+i;
+            boolean visible=reading&&panel==Panel.RECIPES&&index<bookmarks.size();
+            int side=i/4;
+            int h=Math.max(13,Math.min(27,(pageHeight-2)/4));
+            var button=recipeRows.get(i);
+            place(button,pageX(side),pageY+i%4*h,pageWidth,h-2,visible,true);
+            if(visible){
+                var mark=bookmarks.get(index);
+                ItemStack item=BookRecipes.result(BookRecipes.get(mark.variants().getFirst()));
+                String key="research.thaumcraft.bookmark."+mark.key().substring(mark.key().indexOf(':')+1);
+                button.setMessage(Component.translatableWithFallback(key,item.getHoverName().getString()));
+                button.tip(mark.variants().size()>1?titleForVariants(button.getMessage(),mark.variants().size()):button.getMessage());
+            }
+        }
+    }
+
+    private Component titleForVariants(Component title,int count){return title.copy().append("\n").append(message("variants_count",count));}
+    private Component topicTip(int index){
+        var e=ResearchCatalog.ENTRIES.get(index);
+        var tip=Component.translatable(e.name());
+        int stage=menu.stage(index);
+        if(!menu.canOpen(index)){
+            tip.append("\n").append(message("unmet_requirements"));
+            for(int i=0;i<e.parents().size();i++)if(!menu.parentMet(index,i))tip.append("\n  ").append(researchName(e.parents().get(i)));
+        }else if(stage>e.stages().size())tip.append("\n").append(message("status_complete"));
+        else if(stage>0)tip.append("\n").append(message("stage",stage,e.stages().size()));
+        else tip.append("\n").append(message("status_begin"));
+        if(ResearchHud.fresh(index))tip.append("\n").append(message("new_research"));
+        if(ResearchHud.newPage(index))tip.append("\n").append(message("new_page"));
+        return tip;
+    }
+
+    @Override public void containerTick(){
+        super.containerTick();
+        if(!menu.validData())return;
+        if(!menu.categoryUnlocked(category))category=0;
+        ensureCentered();
+        for(int i=0;i<seen.length;i++){
+            boolean visible=menu.visible(i)&&menu.categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(ResearchCatalog.ENTRIES.get(i).category()));
+            if(observedCatalog&&visible&&!seen[i]&&menu.canOpen(i))ResearchHud.markFresh(i);
+            seen[i]=visible;
+        }
+        observedCatalog=true;
+        if(pending>=0&&menu.selected()==pending&&menu.stage(pending)>0){
+            reading=true;pending=-1;spread=0;panel=Panel.NONE;animatedSpread=-1;
+            ResearchHud.viewed(menu.selected());
+        }
+        if(lastSelected!=menu.selected()||lastStage!=menu.stage(menu.selected())){
+            lastSelected=menu.selected();lastStage=menu.stage(menu.selected());spread=0;animatedSpread=-1;pageCache="";
+            if(reading)ResearchHud.viewed(menu.selected());
+        }
+        if(reading){
+            refreshBookmarks();
+            spread=Math.min(spread,spreads()-1);
+            panelPage=Math.min(panelPage,panelPages()-1);
+        }
+        position();
+    }
+
+    private void step(int direction){
+        if(panel==Panel.NONE)turn(Math.clamp(spread+direction,0,spreads()-1));
+        else{
+            panelPage=Math.clamp(panelPage+direction,0,panelPages()-1);
+            positionReader();
+        }
+    }
+    private void turn(int target){
+        if(target==spread)return;
+        animationDirection=target>spread?1:-1;spread=target;
+        if(minecraft.player!=null)minecraft.player.playSound(ResearchSounds.PAGE_TURN.get(),.58F,1);
+        positionReader();
+    }
+    private void toggle(Panel target){
+        panel=panel==target?Panel.NONE:target;
+        panelPage=0;
+        if(panel!=Panel.NONE&&minecraft.player!=null)minecraft.player.playSound(ResearchSounds.PAGE.get(),.48F,1);
+        positionReader();
+    }
+    private void variant(int side,int delta){
+        int leaf=spread*2+side-textLeaves();
+        if(leaf>=0&&leaf<variant.length)variant[leaf]=Math.floorMod(variant[leaf]+delta,bookmarks.get(leaf).variants().size());
+    }
+
+    private void returnToMap(){reading=false;pending=-1;dragging=false;position();}
+    @Override public void onClose(){
+        if(panel!=Panel.NONE)toggle(Panel.NONE);
+        else if(reading)returnToMap();
+        else super.onClose();
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
+        if(!reading&&inside(e.x(),e.y())&&results.stream().noneMatch(b->b.visible&&b.isMouseOver(e.x(),e.y()))
+            &&(e.button()==InputConstants.MOUSE_BUTTON_RIGHT||e.button()==InputConstants.MOUSE_BUTTON_LEFT
+            &&nodes.stream().noneMatch(b->b.visible&&b.isMouseOver(e.x(),e.y())))){
+            dragging=true;return true;
+        }
+        return super.mouseClicked(e,twice);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(dragging&&!reading){cameras[category].pan(dx,dy);position();return true;}
+        return super.mouseDragged(e,dx,dy);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent e){
+        if(dragging){dragging=false;return true;}
+        return super.mouseReleased(e);
+    }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+        if(!reading&&inside(x,y)){cameras[category].zoom(vertical,x-leftPos,y-topPos);position();return true;}
+        if(reading&&panel!=Panel.NONE&&vertical!=0){step(vertical>0?-1:1);return true;}
+        return super.mouseScrolled(x,y,horizontal,vertical);
+    }
+    @Override public boolean keyPressed(KeyEvent event){
+        if(search!=null&&search.visible&&search.isFocused()&&event.key()!=InputConstants.KEY_ESCAPE)
+            return search.keyPressed(event);
+        return super.keyPressed(event);
+    }
+
+    public String searchQuery(){return search==null?"":search.getValue();}
+    public int searchMatches(){return matches().size();}
+    public boolean mapView(){return !reading;}
+    public int currentCategory(){return category;}
+    public double zoom(){return cameras[category].zoom();}
+    public double[] nodeCenter(String key){
+        var b=nodes.get(ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get(key)));
+        return new double[]{b.getX()+b.getWidth()/2D,b.getY()+b.getHeight()/2D};
+    }
+    public int visibleTopics(){return (int)nodes.stream().filter(b->b.visible).count();}
+    public boolean readerLayoutFits(){
+        if(!reading)return true;
+        for(var button:List.of(shortcut,advance,previous,next))
+            if(button.visible&&(button.getX()<bookX||button.getY()<bookY||button.getX()+button.getWidth()>bookX+bookW||button.getY()+button.getHeight()>bookY+bookH))
+                return false;
+        layoutText();
+        for(var page:textPages)for(var part:page)if(part.y()+part.height()>(int)(pageHeight/TEXT_SCALE))return false;
+        return previous.getX()+previous.getWidth()<=shortcut.getX()
+            &&shortcut.getX()+shortcut.getWidth()<=advance.getX()
+            &&advance.getX()+advance.getWidth()<=next.getX();
+    }
+    public String layoutDescription(){
+        return "GUI "+width+"x"+height+"; book "+bookX+","+bookY+" "+bookW+"x"+bookH+"; text bottom "+(pageY+pageHeight);
+    }
+
+    private ResearchCatalog.Entry entry(){return ResearchCatalog.ENTRIES.get(menu.selected());}
+    private ResearchCatalog.Stage stage(){
+        int current=menu.stage(menu.selected());
+        return current<=0?null:entry().stages().get(Math.min(current,entry().stages().size())-1);
+    }
+    private boolean completed(String key){
+        var topic=ResearchCatalog.BY_KEY.get(key);
+        return menu.stage(ResearchCatalog.ENTRIES.indexOf(topic))>topic.stages().size();
+    }
+    private List<ResearchCatalog.Addendum> addenda(){
+        var available=new ArrayList<ResearchCatalog.Addendum>();
+        for(int i=0;i<entry().addenda().size();i++)if(menu.addendumVisible(menu.selected(),i))available.add(entry().addenda().get(i));
+        return available;
+    }
+
+    private ItemStack item(ResearchCatalog.ItemRequirement requirement){
+        if(requirement.legacy().contains("enchanted_placeholder"))return new ItemStack(Items.ENCHANTED_BOOK);
+        var data=new JsonObject();data.addProperty("id",requirement.id());data.addProperty("aspect",requirement.aspect());
+        return BookRecipes.stack(data);
+    }
+    private Component itemName(ResearchCatalog.ItemRequirement requirement,ItemStack stack){
+        if(requirement.legacy().contains("enchanted_placeholder")){
+            String legacy=requirement.legacy();
+            return Component.translatable(legacy.contains("id:0s")?"equipment.thaumcraft.protection_requirement":legacy.contains("id:33s")
+                ?"equipment.thaumcraft.silk_requirement":legacy.contains("id:35s")?"equipment.thaumcraft.fortune_requirement":"infusion.thaumcraft.sharpness_requirement");
+        }
+        return stack.isEmpty()?message("process_page"):stack.getHoverName();
+    }
+    private Component researchName(String key){
+        var parts=key.replaceFirst("^~","").split("@",2);
+        var entry=ResearchCatalog.BY_KEY.get(parts[0]);
+        if(entry!=null){
+            Component name=Component.translatable(entry.name());
+            return parts.length==2?message("goal_stage",name,parts[1]):name;
+        }
+        String flag=key.replaceFirst("^!","");
+        if(CrystalAspects.COLORS.containsKey(flag))return Component.translatable("tc.aspect."+flag);
+        return Component.translatableWithFallback("research.thaumcraft.goal."+flag,flag.replace('_',' '));
+    }
+
+    private List<Goal> goals(){
+        var stage=stage();
+        if(stage==null||menu.stage(menu.selected())>entry().stages().size())return List.of();
+        var result=new ArrayList<Goal>();
+        int index=0;
+        for(var requirement:stage.crafts()){
+            var item=item(requirement);
+            result.add(new Goal(GoalType.CRAFT,message("goal_craft",itemName(requirement,item)),message("goal_craft_help"),
+                item,"",null,menu.requirementDone(index++)));
+        }
+        for(var key:stage.research()){
+            var advice=Component.translatableWithFallback("research.thaumcraft.hint."+key,message("goal_discover_help").getString());
+            result.add(new Goal(GoalType.DISCOVER,message("goal_discover",researchName(key)),advice,ItemStack.EMPTY,key,null,menu.requirementDone(index++)));
+        }
+        for(var requirement:stage.items()){
+            var item=item(requirement);
+            result.add(new Goal(GoalType.DELIVER,message("goal_deliver",itemName(requirement,item),menu.requirementProgress(index),requirement.count()),
+                message("goal_deliver_help"),item,"",null,menu.requirementDone(index++)));
+        }
+        for(var cost:stage.costs()){
+            int category=ResearchCatalog.CATEGORIES.indexOf(cost.category());
+            boolean theory=cost.kind().equals("THEORY");
+            var type=message(theory?"points.theory":"points.observation");
+            result.add(new Goal(GoalType.KNOWLEDGE,message("goal_cost",type,ResearchIcons.name(category),menu.requirementProgress(index),cost.amount()),
+                message(theory?"goal_theory_help":"goal_observation_help"),ItemStack.EMPTY,"",cost,menu.requirementDone(index++)));
+        }
+        int warp=stage.warp(),current=menu.stage(menu.selected());
+        if(ResearchService.nextStage(entry(),current)>current+1)warp+=entry().stages().get(current).warp();
+        if(warp>0)result.add(new Goal(GoalType.WARP,message("goal_warp",warp),message("goal_warp_help"),ItemStack.EMPTY,"",null,true));
+        return result;
+    }
+
+    private String body(){
+        var stage=stage();
+        if(stage==null)return "";
+        var text=new StringBuilder(label(stage.text()));
+        for(var addendum:addenda())text.append("<PAGE>").append(message("addendum").getString()).append("<BR>").append(label(addendum.text()));
+        return text.toString();
+    }
+
+    private void refreshBookmarks(){
+        var stage=stage();
+        if(stage==null){bookmarks=List.of();variant=new int[0];return;}
+        var refs=new LinkedHashSet<>(stage.recipes());
+        for(var addendum:addenda())refs.addAll(addendum.recipes());
+        for(var entry:stage.crafts())if(BookRecipes.get(entry.id())!=null)refs.add(entry.id());
+        var used=new LinkedHashSet<String>();
+        var next=new ArrayList<Bookmark>();
+        for(var ref:refs){
+            var choices=BookRecipes.expand(ref).stream().filter(used::add).toList();
+            if(!choices.isEmpty())next.add(new Bookmark(ref,choices));
+        }
+        if(!next.equals(bookmarks)){bookmarks=List.copyOf(next);variant=new int[bookmarks.size()];}
+    }
+
+    public List<String> illustratedRecipes(){
+        refreshBookmarks();
+        return bookmarks.stream().flatMap(mark->mark.variants().stream()).toList();
+    }
+
+    private void layoutText(){
+        if(!reading||stage()==null){textPages=List.of(List.of());return;}
+        var definition=stage();
+        int count=definition.crafts().size()+definition.items().size()+definition.research().size()+definition.costs().size();
+        String body=body(),key=body+"\u0000"+pageWidth+":"+pageHeight+":"+menu.selected()+":"+menu.stage(menu.selected())+
+            ":"+java.util.stream.IntStream.range(0,count).map(menu::requirementProgress).boxed().toList();
+        if(key.equals(pageCache))return;
+        pageCache=key;
+        var layout=new PageLayout();
+        for(var goal:goals()){
+            int lines=font.split(goal.title(),Math.max(36,layout.lineWidth-29)).size();
+            layout.add(null,null,goal,Math.max(20,lines*10+4));
+        }
+        if(!layout.page.isEmpty())layout.add(null,new BookMarkup.Part(BookMarkup.Kind.BREAK,"",null),null,7);
+        for(var part:BookMarkup.parse(body)){
+            switch(part.kind()){
+                case PAGE->layout.newPage();
+                case TEXT->{
+                    for(var line:font.split(BookMarkup.formatted(part.text()),layout.lineWidth))layout.add(line,null,null,10);
+                }
+                case BREAK->layout.add(null,part,null,7);
+                case LINE,DIVIDER->layout.add(null,part,null,10);
+                case IMAGE->{
+                    var image=part.image();
+                    int height=Math.round(image.height()*image.scale()*Math.min(1,layout.lineWidth/(image.width()*image.scale())));
+                    layout.add(null,part,null,Math.min(layout.limit,height+4));
+                }
+            }
+        }
+        textPages=layout.pages.stream().map(List::copyOf).toList();
+    }
+
+    private final class PageLayout {
+        final int lineWidth=(int)(pageWidth/TEXT_SCALE),limit=(int)(pageHeight/TEXT_SCALE);
+        final List<List<DrawPart>> pages=new ArrayList<>();
+        List<DrawPart> page=new ArrayList<>();
+        int y;
+        PageLayout(){pages.add(page);}
+        void newPage(){
+            if(page.isEmpty())return;
+            page=new ArrayList<>();pages.add(page);y=0;
+        }
+        void add(FormattedCharSequence text,BookMarkup.Part mark,Goal goal,int size){
+            if(y+size>limit)newPage();
+            page.add(new DrawPart(text,mark,goal,y,size));y+=size;
+        }
+    }
+
+    private boolean inlineKnowledge(){return reading&&entry().key().equals("KNOWLEDGETYPES")&&completed("KNOWLEDGETYPES");}
+    private int textLeaves(){layoutText();return textPages.size()+(inlineKnowledge()?1:0);}
+    private int leaves(){return textLeaves()+bookmarks.size();}
+    private int spreads(){return Math.max(1,(leaves()+1)/2);}
+    private int pageX(int side){return bookX+Math.round(bookW*(side==0?.06F:.535F));}
+    private int panelPages(){
+        return switch(panel){
+            case ASPECTS->Math.max(1,(knownAspects().size()+aspectRows()*2-1)/(aspectRows()*2));
+            case RECIPES->Math.max(1,(bookmarks.size()+7)/8);
+            default->1;
+        };
+    }
+    public List<String> shownRecipes(){
+        var shown=new ArrayList<String>();
+        for(int side=0;side<2;side++){
+            int i=spread*2+side-textLeaves();
+            if(i>=0&&i<bookmarks.size())shown.add(bookmarks.get(i).variants().get(variant[i]));
+        }
+        return List.copyOf(shown);
+    }
+    public String currentRecipe(){var keys=shownRecipes();return keys.isEmpty()?"":keys.getFirst();}
+    public boolean showingTextPart(BookMarkup.Kind kind){
+        layoutText();
+        for(int leaf=spread*2;leaf<=spread*2+1&&leaf<textPages.size();leaf++)
+            if(textPages.get(leaf).stream().anyMatch(p->p.markup()!=null&&p.markup().kind()==kind))return true;
+        return false;
+    }
+
+    @Override protected void extractLabels(GuiGraphicsExtractor graphics,int mouseX,int mouseY){}
+
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float partial){
+        super.extractBackground(g,mx,my,partial);
+        if(reading){
+            if(bookmarks.isEmpty())refreshBookmarks();
+            book(g,mx,my);
+        }else atlas(g);
+    }
+
+    private void atlas(GuiGraphicsExtractor g){
+        var camera=cameras[category];
+        g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);
+        int u=Math.floorMod((int)(-camera.x()/4),256),v=Math.floorMod((int)(-camera.y()/4),256);
+        float sample=Math.min(2,768F/Math.max(mapW,mapH));
+        g.blit(RenderPipelines.GUI_TEXTURED,ResearchIcons.texture("gui/gui_research_back_"+BACKGROUNDS[category]),
+            leftPos,topPos,u,v,mapW,mapH,Math.round(mapW*sample),Math.round(mapH*sample),1024,1024);
+        for(int i=0;i<nodes.size();i++){
+            var child=ResearchCatalog.ENTRIES.get(i);
+            if(!menu.visible(i)||!child.category().equals(ResearchCatalog.CATEGORIES.get(category)))continue;
+            boolean reverse=ResearchAtlas.TOPICS.get(child.key()).meta().contains("REVERSE");
+            for(int parentIndex=0;parentIndex<child.parents().size();parentIndex++){
+                String query=child.parents().get(parentIndex);
+                if(query.startsWith("~"))continue;
+                var parent=ResearchCatalog.BY_KEY.get(query.split("@",2)[0]);
+                if(parent==null||parent.siblings().contains(child.key()))continue;
+                connect(g,i,parent,menu.parentMet(i,parentIndex),reverse,false);
+            }
+            for(String sibling:child.siblings()){
+                var linked=ResearchCatalog.BY_KEY.get(sibling);
+                if(linked!=null)connect(g,i,linked,menu.canOpen(i),reverse,true);
+            }
+        }
+        g.disableScissor();
+        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,48,16,mapW,3,64,16,256,256);
+        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos+mapH-3,48,16,mapW,3,64,16,256,256);
+        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,16,48,3,mapH,16,64,256,256);
+        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos+mapW-3,topPos,16,48,3,mapH,16,64,256,256);
+        g.text(font,title,leftPos,topPos-12,PARCHMENT,true);
+        int labelWidth=Math.max(24,mapW/2-112);
+        g.text(font,font.substrByWidth(ResearchIcons.name(category),labelWidth).getString(),leftPos+mapW/2,topPos-12,PARCHMENT,true);
+        ResearchIcons.knowledge(g,false,leftPos,topPos+mapH+4,13);
+        ResearchIcons.knowledge(g,true,leftPos+53,topPos+mapH+4,13);
+        g.text(font,Integer.toString(menu.points(false,category)/16),leftPos+17,topPos+mapH+7,PARCHMENT,true);
+        g.text(font,Integer.toString(menu.points(true,category)/32),leftPos+70,topPos+mapH+7,PARCHMENT,true);
+    }
+
+    private void connect(GuiGraphicsExtractor g,int child,ResearchCatalog.Entry related,boolean met,boolean reverse,boolean sibling){
+        int parent=ResearchCatalog.ENTRIES.indexOf(related);
+        if(!menu.visible(parent)||!related.category().equals(ResearchCatalog.CATEGORIES.get(category)))return;
+        var a=nodes.get(reverse?child:parent);var b=nodes.get(reverse?parent:child);
+        double x1=a.getX()+a.getWidth()/2D,y1=a.getY()+a.getHeight()/2D,
+            x2=b.getX()+b.getWidth()/2D,y2=b.getY()+b.getHeight()/2D;
+        double length=Math.hypot(x2-x1,y2-y1);
+        if(length<2)return;
+        g.pose().pushMatrix();g.pose().translate((float)x1,(float)y1);
+        g.pose().rotate((float)Math.atan2(y2-y1,x2-x1));
+        int end=(int)Math.ceil(length),color=sibling?0xff938498:met?0xffdfc499:0x9b645a76;
+        if(sibling)for(int dash=0;dash<end;dash+=6)g.fill(dash,0,Math.min(dash+3,end),1,color);
+        else{
+            g.fill(0,0,end,2,color);
+            int head=Math.max(4,end-b.getWidth()/2-3);
+            g.fill(head-4,-2,head-2,4,color);g.fill(head-2,-1,head,3,color);
+        }
+        g.pose().popMatrix();
+    }
+
+    private void book(GuiGraphicsExtractor g,int mx,int my){
+        g.blit(RenderPipelines.GUI_TEXTURED,BOOK,bookX,bookY,0,0,bookW,bookH,512,362,512,512);
+        layoutText();
+        if(panel!=Panel.NONE){drawPanel(g,mx,my);return;}
+        for(int side=0;side<2;side++){
+            int leaf=spread*2+side;
+            if(leaf>=leaves())continue;
+            int x=pageX(side);
+            g.enableScissor(x-1,bookY+7,x+pageWidth+1,bookY+bookH-52);
+            if(leaf<textPages.size())drawTextPage(g,leaf,x,mx,my);
+            else if(leaf<textLeaves())drawInlineKnowledge(g,x,pageY,mx,my);
+            else drawRecipe(g,leaf-textLeaves(),x,mx,my);
+            g.disableScissor();
+            centeredText(g,Component.literal(Integer.toString(leaf+1)),x+pageWidth/2,bookY+bookH-38,.68F,MUTED);
+        }
+        if(animatedSpread!=spread){animatedSpread=spread;transitionAt=System.currentTimeMillis();}
+        float fraction=1-Math.clamp((System.currentTimeMillis()-transitionAt)/180F,0,1);
+        if(fraction>0){
+            int fold=animationDirection>0?bookX+bookW/2+Math.round(bookW*.46F*(1-fraction)):bookX+bookW/2-Math.round(bookW*.46F*(1-fraction));
+            g.fill(fold-3,bookY+8,fold,bookY+bookH-45,((int)(fraction*100)<<24)|0x63452b);
+            g.fill(fold,bookY+8,fold+2,bookY+bookH-45,((int)(fraction*180)<<24)|0xffefce);
+        }
+    }
+
+    private void drawTextPage(GuiGraphicsExtractor g,int leaf,int x,int mx,int my){
+        int current=Math.min(menu.stage(menu.selected()),entry().stages().size());
+        drawHeading(g,Component.translatable(entry().name()),x);
+        drawSmall(g,message("stage",current,entry().stages().size()),x,bookY+27,.66F,MUTED);
+        g.pose().pushMatrix();g.pose().translate(x,pageY);g.pose().scale(TEXT_SCALE,TEXT_SCALE);
+        for(var part:textPages.get(leaf)){
+            if(part.text()!=null){g.text(font,part.text(),0,part.y(),INK,false);continue;}
+            if(part.goal()!=null){drawGoal(g,part,x,mx,my);continue;}
+            var mark=part.markup();
+            if(mark.kind()==BookMarkup.Kind.IMAGE){
+                var im=mark.image();
+                float factor=Math.min(1,Math.min(pageWidth/TEXT_SCALE/(im.width()*im.scale()),(part.height()-4F)/(im.height()*im.scale())));
+                int w=Math.round(im.width()*im.scale()*factor),h=Math.round(im.height()*im.scale()*factor);
+                g.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse(im.texture()),Math.round((pageWidth/TEXT_SCALE-w)/2),part.y()+2,
+                    im.x(),im.y(),w,h,im.width(),im.height(),256,256);
+            }else if(mark.kind()==BookMarkup.Kind.LINE||mark.kind()==BookMarkup.Kind.DIVIDER){
+                int w=Math.min((int)(pageWidth/TEXT_SCALE),mark.kind()==BookMarkup.Kind.DIVIDER?126:92);
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,Math.round((pageWidth/TEXT_SCALE-w)/2),part.y()+2,24,184,w,4,96,4,256,256);
+            }
+        }
+        g.pose().popMatrix();
+    }
+
+    private void drawGoal(GuiGraphicsExtractor g,DrawPart part,int pageX,int mx,int my){
+        var goal=part.goal();
+        int y=part.y(),rowWidth=(int)(pageWidth/TEXT_SCALE);
+        g.fill(0,y,rowWidth,y+part.height()-1,goal.complete()?0x208b7244:0x339d6250);
+        if(goal.type()==GoalType.KNOWLEDGE){
+            int key=ResearchCatalog.CATEGORIES.indexOf(goal.cost().category());
+            ResearchIcons.knowledge(g,goal.cost().kind().equals("THEORY"),1,y+1,16);
+            ResearchIcons.category(g,key,10,y+9,9);
+        }else if(!goal.item().isEmpty())g.item(goal.item(),1,y+1);
+        else if(goal.type()==GoalType.WARP)g.item(new ItemStack(Items.FERMENTED_SPIDER_EYE),1,y+1);
+        else{
+            String name=goal.icon().replaceFirst("^~","").split("@",2)[0];
+            String aspect=name.replaceFirst("^!","");
+            var topic=ResearchAtlas.TOPICS.get(name);
+            if(topic!=null)ResearchIcons.topic(g,topic,1,y+1,16);
+            else ResearchIcons.aspect(g,CrystalAspects.COLORS.containsKey(aspect)?aspect:null,1,y+1,16);
+        }
+        int textY=y+3;
+        for(var line:font.split(goal.title(),rowWidth-29)){
+            g.text(font,line,21,textY,goal.type()==GoalType.WARP?0xff8b2846:INK,false);textY+=10;
+        }
+        if(goal.type()!=GoalType.WARP)g.text(font,goal.complete()?"✓":"○",rowWidth-8,y+5,goal.complete()?0xff4a6833:0xff9b492d,false);
+        if(mx>=pageX&&mx<pageX+pageWidth&&my>=pageY+y*TEXT_SCALE&&my<pageY+(y+part.height())*TEXT_SCALE)
+            g.setComponentTooltipForNextFrame(font,List.of(goal.title(),goal.detail()),mx,my);
+    }
+
+    private void drawRecipe(GuiGraphicsExtractor g,int index,int x,int mx,int my){
+        var choice=bookmarks.get(index);
+        float scale=Math.min(pageWidth/160F,(bookH-68F)/166F);
+        float top=bookY+12;
+        g.pose().pushMatrix();g.pose().translate(x,top);g.pose().scale(scale,scale);
+        new BookRecipePage(g,font,mx,my,x,top,scale).draw(choice.variants().get(variant[index]));
+        g.pose().popMatrix();
+        if(choice.variants().size()>1)
+            centeredText(g,Component.literal((variant[index]+1)+" / "+choice.variants().size()),x+pageWidth/2,bookY+bookH-46,.66F,MUTED);
+    }
+
+    private void drawHeading(GuiGraphicsExtractor g,Component heading,int x){
+        g.pose().pushMatrix();g.pose().translate(x,bookY+10);g.pose().scale(.8F,.8F);
+        int y=0;
+        for(var line:font.split(heading,(int)(pageWidth/.8F))){
+            if(y>=20)break;
+            g.text(font,line,0,y,INK,false);y+=10;
+        }
+        g.pose().popMatrix();
+    }
+    private void centeredText(GuiGraphicsExtractor g,Component text,int center,int y,float scale,int color){
+        drawSmall(g,text,center-Math.round(font.width(text)*scale/2),y,scale,color);
+    }
+    private void drawSmall(GuiGraphicsExtractor g,Component text,int x,int y,float scale,int color){
+        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
+        g.text(font,text,0,0,color,false);g.pose().popMatrix();
+    }
+
+    private List<Integer> knownAspects(){
+        var list=new ArrayList<Integer>();
+        for(int i=0;i<ResearchMenu.ASPECT_KEYS.size();i++)if(menu.aspectKnown(i))list.add(i);
+        return list;
+    }
+    private int aspectRows(){return Math.max(2,Math.min(6,pageHeight/18));}
+
+    private void drawPanel(GuiGraphicsExtractor g,int mx,int my){
+        drawHeading(g,message(switch(panel){case ASPECTS->"aspects_panel";case RECIPES->"recipe_index";default->"knowledge_panel";}),pageX(0));
+        if(panel==Panel.KNOWLEDGE){
+            drawKnowledgeType(g,pageX(0),pageY,false,mx,my);
+            drawKnowledgeType(g,pageX(1),pageY,true,mx,my);
+        }else if(panel==Panel.ASPECTS)drawAspects(g,mx,my);
+        if(panelPages()>1)centeredText(g,Component.literal((panelPage+1)+" / "+panelPages()),bookX+bookW/2,bookY+bookH-36,.71F,MUTED);
+    }
+    private void drawInlineKnowledge(GuiGraphicsExtractor g,int x,int y,int mx,int my){
+        drawHeading(g,message("knowledge_panel"),x);
+        for(int type=0;type<2;type++){
+            boolean theory=type==1;
+            int step=Math.max(10,Math.min(22,pageWidth/7)),size=Math.min(14,step-1);
+            int cell=0,top=y+type*Math.min(29,pageHeight/2);
+            for(int category=0;category<7;category++){
+                if(!menu.categoryUnlocked(category))continue;
+                int px=x+step*cell++;
+                drawKnowledgeIcon(g,category,theory,px,top,size,mx,my);
+                int units=menu.points(theory,category)/ResearchCatalog.progression(theory?"THEORY":"OBSERVATION");
+                centeredText(g,Component.literal(Integer.toString(units)),px+size/2,top+size+4,.65F,INK);
+            }
+        }
+    }
+    private void drawKnowledgeType(GuiGraphicsExtractor g,int x,int y,boolean theory,int mx,int my){
+        int rows=(int)java.util.stream.IntStream.range(0,7).filter(menu::categoryUnlocked).count();
+        int rowHeight=Math.min(17,Math.max(9,(pageHeight-13)/Math.max(1,rows)));
+        int size=Math.min(14,rowHeight-1);
+        drawSmall(g,message(theory?"points.theory":"points.observation"),x,y,.85F,INK);
+        int index=0;
+        for(int i=0;i<7;i++){
+            if(!menu.categoryUnlocked(i))continue;
+            int py=y+13+(index++)*rowHeight;
+            drawKnowledgeIcon(g,i,theory,x,py,size,mx,my);
+            int unit=ResearchCatalog.progression(theory?"THEORY":"OBSERVATION"),raw=menu.points(theory,i);
+            var caption=Component.literal(font.substrByWidth(ResearchIcons.name(i),Math.max(12,(int)((pageWidth-54)/.74F))).getString());
+            drawSmall(g,caption,x+size+5,py+1,.74F,INK);
+            drawSmall(g,Component.literal(raw/unit+"  "+raw%unit+"/"+unit),x+pageWidth-40,py+1,.64F,MUTED);
+        }
+    }
+    private void drawKnowledgeIcon(GuiGraphicsExtractor g,int category,boolean theory,int x,int y,int size,int mx,int my){
+        int unit=ResearchCatalog.progression(theory?"THEORY":"OBSERVATION"),raw=menu.points(theory,category);
+        ResearchIcons.knowledge(g,theory,x,y,size);
+        ResearchIcons.category(g,category,x+size/2,y+size/2,Math.max(5,size/2));
+        g.fill(x,y+size,x+size,y+size+2,0xffaf9475);
+        int filled=raw%unit*size/unit;
+        if(filled>0)g.fill(x,y+size,x+filled,y+size+2,0xff513d80);
+        if(mx>=x&&mx<x+size&&my>=y&&my<y+size+3)g.setComponentTooltipForNextFrame(font,
+            List.of(message(theory?"points.theory":"points.observation"),ResearchIcons.name(category),message("knowledge_progress",raw/unit,raw%unit,unit),
+                message(theory?"goal_theory_help":"goal_observation_help")),mx,my);
+    }
+
+    private void drawAspects(GuiGraphicsExtractor g,int mx,int my){
+        var known=knownAspects();
+        if(known.isEmpty()){drawSmall(g,message("aspects_empty"),pageX(0),pageY,.75F,INK);return;}
+        int rows=aspectRows(),size=14;
+        for(int i=0;i<rows*2;i++){
+            int index=panelPage*rows*2+i;
+            if(index>=known.size())break;
+            String aspect=ResearchMenu.ASPECT_KEYS.get(known.get(index));
+            int x=pageX(i/rows),y=pageY+i%rows*18;
+            ResearchIcons.aspect(g,aspect,x,y,size);
+            var name=Component.translatable("tc.aspect."+aspect);
+            drawSmall(g,name,x+17,y+3,.7F,INK);
+            var components=AspectCatalog.components(aspect);
+            int cell=0;
+            for(var component:components){
+                int key=ResearchMenu.ASPECT_KEYS.indexOf(component);
+                boolean knownComponent=key>=0&&menu.aspectKnown(key);
+                int px=x+pageWidth-30+(cell++)*15;
+                ResearchIcons.aspect(g,knownComponent?component:null,px,y,13);
+                if(mx>=px&&mx<px+13&&my>=y&&my<y+13)g.setTooltipForNextFrame(font,
+                    knownComponent?Component.translatable("tc.aspect."+component):message("aspect_unknown"),mx,my);
+            }
+            if(mx>=x&&mx<x+size&&my>=y&&my<y+size)g.setTooltipForNextFrame(font,
+                name.copy().append("\n").append(message(components.isEmpty()?"aspect_primal":"aspect_compound")),mx,my);
+        }
+    }
+
+    private final class ArtButton extends Button {
+        private final String kind;
+        private final int ref;
+        private Component currentTip;
+        ArtButton(String kind,int ref,Component text,OnPress press){
+            super(0,0,25,14,text,press,DEFAULT_NARRATION);
+            this.kind=kind;this.ref=ref;tip(text);
+        }
+        void tip(Component tooltip){
+            if(tooltip.equals(currentTip))return;
+            currentTip=tooltip;setTooltip(Tooltip.create(tooltip));
+        }
+        @Override public boolean isMouseOver(double x,double y){return (!kind.equals("node")||inside(x,y))&&super.isMouseOver(x,y);}
+        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float partial){
+            int x=getX(),y=getY(),w=getWidth(),h=getHeight();
+            if(kind.equals("node")){drawNode(g,x,y,w,h,mx,my);return;}
+            if(kind.equals("tab")){
+                g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,80,ref==category?80:48,w,h,32,32,256,256);
+                ResearchIcons.category(g,ref,x+(w-16)/2,y+(h-16)/2,16);
+                return;
+            }
+            if(kind.equals("previous")||kind.equals("next")||kind.equals("back")||kind.equals("variant")){
+                String symbol=kind.equals("next")||kind.equals("variant")&&ref>0?"›":"‹";
+                centeredText(g,Component.literal(symbol),x+w/2,y+2,1.12F,active?0xff7c3026:0xffaf9a83);
+                return;
+            }
+            if(kind.equals("knowledge")||kind.equals("aspects")||kind.equals("recipe_index")){
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,232,464,w,h,48,32,512,512);
+                switch(kind){
+                    case "knowledge"->ResearchIcons.knowledge(g,true,x+4,y+1,15);
+                    case "aspects"->ResearchIcons.aspect(g,"praecantatio",x+4,y+1,15);
+                    default->g.item(new ItemStack(Items.PAPER),x+3,y);
+                }
+                return;
+            }
+            if(kind.equals("recipe_row")){
+                int index=panelPage*8+ref;
+                if(index>=bookmarks.size())return;
+                var mark=bookmarks.get(index);
+                g.fill(x,y,x+w,y+h,isHovered?0x64ab7150:0x28946b46);
+                g.item(BookRecipes.result(BookRecipes.get(mark.variants().getFirst())),x+1,y+Math.max(0,(h-16)/2));
+                var caption=font.substrByWidth(getMessage(),Math.max(10,(int)((w-20)/.73F)));
+                drawSmall(g,Component.literal(caption.getString()),x+20,y+Math.max(1,(h-6)/2),.73F,INK);
+                return;
+            }
+            if(kind.equals("recipes")||kind.equals("advance")||kind.equals("search"))
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
+            int color=reading?(active?0xff67341f:0xff89715c):PARCHMENT;
+            float scale=Math.min(.83F,(w-5F)/Math.max(1,font.width(getMessage())));
+            centeredText(g,getMessage(),x+w/2,y+(h-7)/2,scale,color);
+            if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:PARCHMENT);
+        }
+
+        private void drawNode(GuiGraphicsExtractor g,int x,int y,int w,int h,int mx,int my){
+            var entry=ResearchCatalog.ENTRIES.get(ref);
+            var topic=ResearchAtlas.TOPICS.get(entry.key());
+            g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);
+            int u=topic.meta().contains("ROUND")?144:topic.meta().contains("HEX")?112:80;
+            int v=topic.meta().contains("HIDDEN")?80:48;
+            int stage=menu.stage(ref);
+            boolean complete=stage>entry.stages().size();
+            int tint=complete?0xffffffff:active?0xfff6dfaa:0xff807b83;
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,u,v,w,h,32,32,256,256,tint);
+            if(topic.meta().contains("SPIKY"))g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,176,v,w,h,32,32,256,256,tint);
+            ResearchIcons.topic(g,topic,x+w/4,y+h/4,w/2);
+            if(!active)g.fill(x+w/5,y+h/5,x+w*4/5,y+h*4/5,0x55231c25);
+            if(complete)g.text(font,"✓",x+w-7,y+h-8,0xff7be289,true);
+            else if(stage>0)g.fill(x+w/2-2,y+h-3,x+w/2+2,y+h-1,0xfff8d27b);
+            if(entry.stages().stream().anyMatch(page->page.warp()>0)&&active)
+                g.text(font,"!",x+w-6,y+1,0xffdd8adc,true);
+            if(ResearchHud.fresh(ref)||ResearchHud.newPage(ref)){
+                int badge=ResearchHud.newPage(ref)?208:176;
+                g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x-1,y-1,badge,16,12,12,32,32,256,256);
+            }
+            if(isHovered||isFocused())g.fill(x+3,y+h-2,x+w-3,y+h-1,PARCHMENT);
+            g.disableScissor();
+        }
+    }
 }

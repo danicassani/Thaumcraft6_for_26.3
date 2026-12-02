@@ -22,6 +22,13 @@ public final class RiftSpawning {
         double initialSize=Math.sqrt(cell.flux()*3);if(initialSize<=5)return false;int size=Math.min(100,(int)initialSize);
         if(!level.getEntitiesOfClass(FluxRiftEntity.class,new AABB(pos).inflate(32)).isEmpty())return false;
         var rift=new FluxRiftEntity(RiftContent.RIFT.get(),level);rift.setPos(x+.5,y+.5,z+.5);rift.setSize(size);rift.setSeed(level.getRandom().nextInt());
-        if(!level.addFreshEntity(rift))return false;AuraManager.drainFlux(level,pos,size,false);return true;
+        if(!level.addFreshEntity(rift))return false;
+        AuraManager.drainFlux(level,pos,size,false);
+        for(var player:level.players()){
+            if(player.distanceToSqr(rift)>32*32||thaumcraft.research.ResearchService.knows(player,"f_toomuchflux"))continue;
+            if(thaumcraft.research.ResearchService.flag(player,"f_toomuchflux"))
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("research.thaumcraft.rift_nearby"));
+        }
+        return true;
     }
 }
