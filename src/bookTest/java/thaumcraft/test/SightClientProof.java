@@ -7,17 +7,24 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import thaumcraft.aura.AuraNetwork;
 import thaumcraft.research.*;
 import thaumcraft.client.ScanSparkleParticle;
 import thaumcraft.client.ThaumometerSight;
 @Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class SightClientProof {
- static boolean unseen,known,block,mob;
+ static boolean unseen,known,block,mob,aura;
  static int awayTicks,thirdPersonTicks;
  static final Set<String> lit=new HashSet<>();
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e) throws ReflectiveOperationException{
   if(!System.getProperty("thaumcraft.bookProbe","").equals("sight-client")||!SightClientScene.ready)return;
   var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return;
+  var sample=AuraNetwork.clientSnapshot();
+  if(!aura&&sample!=null&&sample.chunk()==mc.player.chunkPosition().pack()&&sample.cell().base()==224
+      &&sample.cell().vis()>0&&sample.cell().flux()>0){
+   aura=true;
+   thaumcraft.Thaumcraft.LOGGER.info("AURA87_GAUGE_READY {}",sample.cell());
+  }
   long sparks=sparkles();
   if(!ScanTarget.holdingMeter(mc.player)){
    if(++awayTicks>=5)ScanProbe.check(sparks==0,"Put-away thaumometer kept visible sparkles");

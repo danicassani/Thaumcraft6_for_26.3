@@ -12,6 +12,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import thaumcraft.aura.AuraCell;
+import thaumcraft.aura.AuraData;
 import thaumcraft.research.*;
 @Mod.EventBusSubscriber(modid="thaumcraft")
 public final class SightClientScene {
@@ -26,6 +28,7 @@ public final class SightClientScene {
    actor.closeContainer();actor.getInventory().clearContent();actor.setGameMode(GameType.SURVIVAL);actor.setHealth(actor.getMaxHealth());actor.getAbilities().invulnerable=true;actor.onUpdateAbilities();actor.setNoGravity(true);camera(0);
    drop=actor.drop(new ItemStack(Items.DIAMOND,7),true,net.minecraft.util.Prediction.SERVER_ONLY);ScanProbe.check(drop!=null,"Native toss returned null");drop.setPos(base.getX()+.5,base.getY()+.05,base.getZ()+3);drop.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);drop.setNoGravity(true);drop.setNeverPickUp();drop.setUnlimitedLifetime();
    actor.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ResearchContent.METER.get()));actor.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.EMERALD,3));KnowledgeStore.write(actor,KnowledgeState.EMPTY);camera((float)-Math.toDegrees(Math.atan2(drop.getBoundingBox().getCenter().y-actor.getEyeY(),drop.getZ()-actor.getZ())));
+   AuraData.get(l).put(actor.chunkPosition().pack(),new AuraCell(224,212.9F,44.8F));
    var target=ScanTarget.find(actor);
    ScanProbe.check(target!=null&&target.entity()==drop,"Expected dropped item "+drop.getId()+", hit "+(target==null?"nothing":target.identity()+" #"+target.entityId()));
    phase=1;ready=true;thaumcraft.Thaumcraft.LOGGER.info("SIGHT61_SCENE_READY: native player-tossed stack of seven diamonds resting over a solid floor");
