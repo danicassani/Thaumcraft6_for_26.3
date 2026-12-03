@@ -1519,7 +1519,7 @@
   "research.thaumcraft.complete_title": "Investigación completada",
   "research.thaumcraft.complete_action": "Completar investigación",
   "research.thaumcraft.status_complete": "Completada",
-  "research.thaumcraft.status_begin": "Abre la entrada para empezar",
+  "research.thaumcraft.status_begin": "Aún no has empezado esta investigación.",
   "research.thaumcraft.unmet_requirements": "Requisitos pendientes",
   "research.thaumcraft.new_research": "Investigación nueva",
   "research.thaumcraft.new_page": "Nueva página de investigación",

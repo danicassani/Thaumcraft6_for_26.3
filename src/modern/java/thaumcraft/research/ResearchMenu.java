@@ -42,16 +42,14 @@ public final class ResearchMenu extends AbstractContainerMenu {
             data.set(CATEGORIES+i,ResearchCatalog.categoryUnlocked(state,ResearchCatalog.CATEGORIES.get(i))?1:0);
         if(!categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(ResearchCatalog.ENTRIES.get(selected).category())))
             selected=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));
+        var visibleTopics=ResearchAtlas.visibleTopics(state);
         int addendumIndex=0;
         for(int i=0;i<SIZE;i++){
             var entry=ResearchCatalog.ENTRIES.get(i);
             int stage=state.stages().getOrDefault(entry.key(),0);
             boolean complete=ResearchCatalog.knows(state,entry.key());
             data.set(i,complete?entry.stages().size()+1:stage);
-            boolean available=ResearchService.available(state,entry);
-            boolean known=complete||stage>0||state.flags().contains(entry.key());
-            boolean locked=!entry.hidden()&&!entry.parents().isEmpty()&&entry.parents().stream().allMatch(p->parentDisclosed(state,p));
-            data.set(TOPICS+i,known||available?2:locked?1:0);
+            data.set(TOPICS+i,ResearchAtlas.canRead(state,entry)?2:visibleTopics.contains(entry.key())?1:0);
             int missing=0;
             for(int parent=0;parent<entry.parents().size();parent++)
                 if(!ResearchCatalog.knows(state,entry.parents().get(parent)))missing|=1<<parent;
@@ -68,16 +66,8 @@ public final class ResearchMenu extends AbstractContainerMenu {
         var entry=ResearchCatalog.ENTRIES.get(selected);
         int current=state.stages().getOrDefault(entry.key(),0);
         var checks=current>0&&current<=entry.stages().size()?ResearchService.requirements(owner,state,entry.stages().get(current-1)):null;
-        data.set(READY,ResearchService.available(state,entry)&&(checks==null||checks.complete())?1:0);
+        data.set(READY,checks!=null&&checks.complete()&&ResearchService.available(state,entry)?1:0);
         for(int i=0;i<GOAL_COUNT;i++)data.set(GOALS+i,checks!=null&&i<checks.progress().size()?checks.progress().get(i):0);
-    }
-
-    private boolean parentDisclosed(KnowledgeState state,String query){
-        if(ResearchCatalog.knows(state,query))return true;
-        String key=query.replaceFirst("^~","").split("@",2)[0];
-        var parent=ResearchCatalog.BY_KEY.get(key);
-        return parent!=null&&ResearchCatalog.categoryUnlocked(state,parent.category())
-            &&state.stages().getOrDefault(key,0)>0;
     }
 
     @Override public void broadcastChanges(){refresh();super.broadcastChanges();}

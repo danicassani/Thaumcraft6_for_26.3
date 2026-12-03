@@ -123,7 +123,6 @@ public final class ResearchService {
     public static void openBook(Player player){
         if(!(player.level() instanceof ServerLevel))return;
         if(!flag(player,"!gotthaumonomicon"))return;
-        var state=state(player);if(state!=null&&!state.stages().containsKey("FIRSTSTEPS"))advance(player,"FIRSTSTEPS");
         player.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inventory,p)->new ResearchMenu(id,inventory),Component.translatable("item.thaumcraft.thaumonomicon")));
     }
     /** Operator-only callers may grant an entry; gameplay progress always uses advance(). */

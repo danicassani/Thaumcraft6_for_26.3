@@ -1551,7 +1551,7 @@
   "research.thaumcraft.complete_title": "Research complete",
   "research.thaumcraft.complete_action": "Complete research",
   "research.thaumcraft.status_complete": "Completed",
-  "research.thaumcraft.status_begin": "Open to begin",
+  "research.thaumcraft.status_begin": "You have not begun this research.",
   "research.thaumcraft.unmet_requirements": "Requirements still missing",
   "research.thaumcraft.new_research": "New research",
   "research.thaumcraft.new_page": "New research page",

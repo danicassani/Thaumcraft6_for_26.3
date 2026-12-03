@@ -87,7 +87,7 @@ public final class ResearchFeedback {
                 else if (topic.addenda().stream().anyMatch(a -> ResearchCatalog.addendumVisible(next, topic, a)
                     && !ResearchCatalog.addendumVisible(previous, topic, a)))
                     notices.add(new Notice(Kind.ADDENDUM, i, 1));
-                else if (ResearchService.available(next, topic)
+                else if (!topic.key().equals("FIRSTSTEPS") && ResearchService.available(next, topic)
                     && (!ResearchService.available(previous, topic) || !ResearchCatalog.categoryUnlocked(previous, topic.category())))
                     notices.add(new Notice(Kind.DISCOVERY, i, 1));
             }

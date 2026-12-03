@@ -38,10 +38,11 @@ import thaumcraft.research.ResearchSounds;
 
 @Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> {
-    private static final Identifier FRAME=ResearchIcons.texture("gui/gui_research_browser");
+    private static final Identifier FRAME=ResearchLinks.ATLAS;
     private static final Identifier BOOK=ResearchIcons.texture("gui/gui_researchbook");
     private static final Identifier PAPER=ResearchIcons.texture("gui/paper");
     private static final int[] BACKGROUNDS={1,2,3,4,7,5,6};
+    private static final int FRAME_EDGE=8;
     private static final int INK=0xff493224, MUTED=0xff775d43, PARCHMENT=0xffead5a2;
     private static final float TEXT_SCALE=.78F;
     private enum Panel { NONE, KNOWLEDGE, ASPECTS, RECIPES, RECIPE }
@@ -145,7 +146,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         var found=new ArrayList<Integer>();
         for(int i=0;i<nodes.size();i++){
             var entry=ResearchCatalog.ENTRIES.get(i);
-            if(menu.visible(i)&&menu.categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(entry.category()))
+            if(menu.canOpen(i)&&menu.categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(entry.category()))
                 &&BookMarkup.searchable(label(entry.name())).contains(query))found.add(i);
         }
         return found;
@@ -166,17 +167,37 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     }
 
     private boolean inside(double x,double y){
-        return x>=leftPos+3&&x<leftPos+mapW-3&&y>=topPos+3&&y<topPos+mapH-3;
+        return x>=leftPos+FRAME_EDGE&&x<leftPos+mapW-FRAME_EDGE
+            &&y>=topPos+FRAME_EDGE&&y<topPos+mapH-FRAME_EDGE;
     }
     private void ensureCentered(){
-        if(centered[category])return;
+        if(centered[category]||!menu.validData())return;
         String group=ResearchCatalog.CATEGORIES.get(category);
+        if(category==0&&!completed("FIRSTSTEPS")){
+            centered[category]=centerOpeningBranch(group);
+            return;
+        }
         var target=ResearchCatalog.BY_KEY.get(category==0?"FIRSTSTEPS":"BASE"+group);
         if(target==null||!menu.visible(ResearchCatalog.ENTRIES.indexOf(target)))
             target=ResearchCatalog.ENTRIES.stream().filter(e->e.category().equals(group)&&menu.visible(ResearchCatalog.ENTRIES.indexOf(e))).findFirst().orElse(null);
         var topic=target==null?null:ResearchAtlas.TOPICS.get(target.key());
         cameras[category].center(topic==null?0:topic.x(),topic==null?0:topic.y(),mapW,mapH);
         centered[category]=true;
+    }
+
+    private boolean centerOpeningBranch(String group){
+        float minX=Float.POSITIVE_INFINITY,minY=Float.POSITIVE_INFINITY;
+        float maxX=Float.NEGATIVE_INFINITY,maxY=Float.NEGATIVE_INFINITY;
+        for(int i=0;i<ResearchCatalog.ENTRIES.size();i++){
+            var entry=ResearchCatalog.ENTRIES.get(i);
+            if(!entry.category().equals(group)||!menu.visible(i))continue;
+            var topic=ResearchAtlas.TOPICS.get(entry.key());
+            minX=Math.min(minX,topic.x());maxX=Math.max(maxX,topic.x());
+            minY=Math.min(minY,topic.y());maxY=Math.max(maxY,topic.y());
+        }
+        if(minX>maxX)return false;
+        cameras[category].centerOnOpeningBranch(minX,minY,maxX,maxY,mapW,mapH);
+        return true;
     }
 
     private void position(){
@@ -290,14 +311,14 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     private Component titleForVariants(Component title,int count){return title.copy().append("\n").append(message("variants_count",count));}
     private Component topicTip(int index){
         var e=ResearchCatalog.ENTRIES.get(index);
-        var tip=Component.translatable(e.name());
+        var tip=Component.empty().append(Component.translatable(e.name()).withStyle(net.minecraft.ChatFormatting.GOLD));
         int stage=menu.stage(index);
         if(!menu.canOpen(index)){
             tip.append("\n").append(message("unmet_requirements"));
             for(int i=0;i<e.parents().size();i++)if(!menu.parentMet(index,i))tip.append("\n  ").append(researchName(e.parents().get(i)));
         }else if(stage>e.stages().size())tip.append("\n").append(message("status_complete"));
         else if(stage>0)tip.append("\n").append(message("stage",stage,e.stages().size()));
-        else tip.append("\n").append(message("status_begin"));
+        else tip.append("\n").append(message("status_begin").copy().withStyle(net.minecraft.ChatFormatting.GREEN));
         if(ResearchHud.fresh(index))tip.append("\n").append(message("new_research"));
         if(ResearchHud.newPage(index))tip.append("\n").append(message("new_page"));
         return tip;
@@ -608,7 +629,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
 
     private void atlas(GuiGraphicsExtractor g){
         var camera=cameras[category];
-        g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);
+        clipAtlas(g);
         int u=Math.floorMod((int)(-camera.x()/4),256),v=Math.floorMod((int)(-camera.y()/4),256);
         float sample=Math.min(2,768F/Math.max(mapW,mapH));
         g.blit(RenderPipelines.GUI_TEXTURED,ResearchIcons.texture("gui/gui_research_back_"+BACKGROUNDS[category]),
@@ -622,18 +643,15 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 if(query.startsWith("~"))continue;
                 var parent=ResearchCatalog.BY_KEY.get(query.split("@",2)[0]);
                 if(parent==null||parent.siblings().contains(child.key()))continue;
-                connect(g,i,parent,menu.parentMet(i,parentIndex),reverse,false);
+                connect(g,child,parent,menu.parentMet(i,parentIndex),reverse,false);
             }
             for(String sibling:child.siblings()){
                 var linked=ResearchCatalog.BY_KEY.get(sibling);
-                if(linked!=null)connect(g,i,linked,menu.canOpen(i),reverse,true);
+                if(linked!=null)connect(g,child,linked,completed(sibling),reverse,true);
             }
         }
         g.disableScissor();
-        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,48,16,mapW,3,64,16,256,256);
-        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos+mapH-3,48,16,mapW,3,64,16,256,256);
-        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,topPos,16,48,3,mapH,16,64,256,256);
-        g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos+mapW-3,topPos,16,48,3,mapH,16,64,256,256);
+        drawAtlasFrame(g);
         g.text(font,title,leftPos,topPos-12,PARCHMENT,true);
         int labelWidth=Math.max(24,mapW/2-112);
         g.text(font,font.substrByWidth(ResearchIcons.name(category),labelWidth).getString(),leftPos+mapW/2,topPos-12,PARCHMENT,true);
@@ -643,24 +661,32 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         g.text(font,Integer.toString(menu.points(true,category)/32),leftPos+70,topPos+mapH+7,PARCHMENT,true);
     }
 
-    private void connect(GuiGraphicsExtractor g,int child,ResearchCatalog.Entry related,boolean met,boolean reverse,boolean sibling){
-        int parent=ResearchCatalog.ENTRIES.indexOf(related);
-        if(!menu.visible(parent)||!related.category().equals(ResearchCatalog.CATEGORIES.get(category)))return;
-        var a=nodes.get(reverse?child:parent);var b=nodes.get(reverse?parent:child);
-        double x1=a.getX()+a.getWidth()/2D,y1=a.getY()+a.getHeight()/2D,
-            x2=b.getX()+b.getWidth()/2D,y2=b.getY()+b.getHeight()/2D;
-        double length=Math.hypot(x2-x1,y2-y1);
-        if(length<2)return;
-        g.pose().pushMatrix();g.pose().translate((float)x1,(float)y1);
-        g.pose().rotate((float)Math.atan2(y2-y1,x2-x1));
-        int end=(int)Math.ceil(length),color=sibling?0xff938498:met?0xffdfc499:0x9b645a76;
-        if(sibling)for(int dash=0;dash<end;dash+=6)g.fill(dash,0,Math.min(dash+3,end),1,color);
-        else{
-            g.fill(0,0,end,2,color);
-            int head=Math.max(4,end-b.getWidth()/2-3);
-            g.fill(head-4,-2,head-2,4,color);g.fill(head-2,-1,head,3,color);
+    private void clipAtlas(GuiGraphicsExtractor g){
+        g.enableScissor(leftPos+FRAME_EDGE,topPos+FRAME_EDGE,leftPos+mapW-FRAME_EDGE,topPos+mapH-FRAME_EDGE);
+    }
+
+    private void drawAtlasFrame(GuiGraphicsExtractor g){
+        int right=leftPos+mapW-FRAME_EDGE,bottom=topPos+mapH-FRAME_EDGE;
+        for(int x=leftPos+FRAME_EDGE;x<right;x+=64){
+            int span=Math.min(64,right-x);
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,topPos,48,16,span,FRAME_EDGE,span,16,256,256);
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,bottom,48,16,span,FRAME_EDGE,span,16,256,256);
         }
-        g.pose().popMatrix();
+        for(int y=topPos+FRAME_EDGE;y<bottom;y+=64){
+            int span=Math.min(64,bottom-y);
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,leftPos,y,16,48,FRAME_EDGE,span,16,span,256,256);
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,right,y,16,48,FRAME_EDGE,span,16,span,256,256);
+        }
+        for(int x:new int[]{leftPos,right})for(int y:new int[]{topPos,bottom})
+            g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,16,16,FRAME_EDGE,FRAME_EDGE,16,16,256,256);
+    }
+
+    private void connect(GuiGraphicsExtractor g,ResearchCatalog.Entry child,ResearchCatalog.Entry related,
+                         boolean met,boolean reverse,boolean sibling){
+        int parent=ResearchCatalog.ENTRIES.indexOf(related);
+        if(!menu.visible(parent)||!related.category().equals(child.category()))return;
+        ResearchLinks.draw(g,ResearchAtlas.TOPICS.get(child.key()),ResearchAtlas.TOPICS.get(related.key()),
+            cameras[category],leftPos,topPos,met,reverse,sibling);
     }
 
     private void book(GuiGraphicsExtractor g,int mx,int my){
@@ -929,16 +955,18 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         private void drawNode(GuiGraphicsExtractor g,int x,int y,int w,int h,int mx,int my){
             var entry=ResearchCatalog.ENTRIES.get(ref);
             var topic=ResearchAtlas.TOPICS.get(entry.key());
-            g.enableScissor(leftPos+3,topPos+3,leftPos+mapW-3,topPos+mapH-3);
+            clipAtlas(g);
             int u=topic.meta().contains("ROUND")?144:topic.meta().contains("HEX")?112:80;
             int v=topic.meta().contains("HIDDEN")?80:48;
             int stage=menu.stage(ref);
             boolean complete=stage>entry.stages().size();
-            int tint=complete?0xffffffff:active?0xfff6dfaa:0xff807b83;
+            int shade=complete?255:active?Math.round(191+64*(float)Math.sin(System.currentTimeMillis()%600/600D*Math.TAU)):77;
+            int tint=0xff000000|shade*0x010101;
             g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,u,v,w,h,32,32,256,256,tint);
             if(topic.meta().contains("SPIKY"))g.blit(RenderPipelines.GUI_TEXTURED,FRAME,x,y,176,v,w,h,32,32,256,256,tint);
-            ResearchIcons.topic(g,topic,x+w/4,y+h/4,w/2);
-            if(!active)g.fill(x+w/5,y+h/5,x+w*4/5,y+h*4/5,0x55231c25);
+            ResearchIcons.topic(g,topic,x+w/4,y+h/4,w/2,active?-1:0xff454545);
+            if(!active&&topic.icons().stream().anyMatch(icon->!icon.has("texture")))
+                g.fill(x+w/4,y+h/4,x+3*w/4,y+3*h/4,0x77161a22);
             if(complete)g.text(font,"✓",x+w-7,y+h-8,0xff7be289,true);
             else if(stage>0)g.fill(x+w/2-2,y+h-3,x+w/2+2,y+h-1,0xfff8d27b);
             if(entry.stages().stream().anyMatch(page->page.warp()>0)&&active)

@@ -5,6 +5,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class ResearchFeedbackTest {
+    @Test void openingTheBookDoesNotMarkFirstStepsAsNewResearch(){
+        var before=KnowledgeState.EMPTY;
+        assertTrue(ResearchFeedback.between(before,before.flag("!gotthaumonomicon")).isEmpty());
+    }
+
     @Test void gainsAreGroupedByWholeUnitAndDiscipline(){
         var before=KnowledgeState.EMPTY.addPoints("OBSERVATION","BASICS",13).addPoints("THEORY","ALCHEMY",31);
         var after=before.addPoints("OBSERVATION","BASICS",4).addPoints("OBSERVATION","GOLEMANCY",15)

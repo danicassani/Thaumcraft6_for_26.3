@@ -42,6 +42,9 @@ final class ResearchIcons {
     }
 
     static void topic(GuiGraphicsExtractor graphics, ResearchAtlas.Topic topic, int x, int y, int size) {
+        topic(graphics,topic,x,y,size,0xffffffff);
+    }
+    static void topic(GuiGraphicsExtractor graphics, ResearchAtlas.Topic topic, int x, int y, int size,int tint) {
         if(topic==null||topic.icons().isEmpty())return;
         long time=System.currentTimeMillis();
         var icon=topic.icons().get((int)(time/1200%topic.icons().size()));
@@ -49,7 +52,7 @@ final class ResearchIcons {
             int w=icon.get("width").getAsInt(),h=icon.get("height").getAsInt(),cell=Math.min(w,h);
             int frame=(int)(time/160%(Math.max(w,h)/cell));
             graphics.blit(RenderPipelines.GUI_TEXTURED,Identifier.parse(icon.get("texture").getAsString()),
-                x,y,w>h?frame*cell:0,h>w?frame*cell:0,size,size,cell,cell,w,h);
+                x,y,w>h?frame*cell:0,h>w?frame*cell:0,size,size,cell,cell,w,h,tint);
         }else{
             graphics.pose().pushMatrix();
             graphics.pose().translate(x,y);
