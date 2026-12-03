@@ -3,6 +3,7 @@ package thaumcraft.client;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Map;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import thaumcraft.Thaumcraft;
+import thaumcraft.research.ResearchCatalog;
 import thaumcraft.test.ResearchFeedbackScene;
 import thaumcraft.theory.TheoryCards;
 import thaumcraft.theory.TheoryMenu;
@@ -60,8 +62,45 @@ public final class ResearchFeedbackClientProof {
             phase=23;wait=ticks;
         }else if(phase==23&&ticks-wait>6&&client.gui.screen() instanceof ResearchScreen book){
             capture(client,"research83-recipes-"+initialLanguage);
+            clickRecipe(book,"thaumcraft:thaumometer",false);
+            ResearchFeedbackScene.check(book.currentRecipe().equals("thaumcraft:thaumometer"),"Recipe index did not open the overlay");
+            clickRecipe(book,"thaumcraft:thaumometer",true);
+            ResearchFeedbackScene.check(book.currentRecipe().isEmpty()&&!book.mapView(),"Clicking the same ribbon did not return to the text");
+            book.onClose();
+            client.getSingleplayerServer().execute(ResearchFeedbackScene::prepareRecipeTopics);
             phase=24;wait=ticks;
-        }else if(phase==24&&ticks-wait>5){
+        }else if(phase==24&&client.gui.screen() instanceof ResearchScreen book&&completed(book,"UNLOCKALCHEMY")){
+            var center=book.nodeCenter("UNLOCKALCHEMY");
+            click(book,center[0],center[1]);
+            phase=25;
+        }else if(phase==25&&client.gui.screen() instanceof ResearchScreen book&&!book.mapView()){
+            button(book,"research.thaumcraft.bookmark.nitorcolor");
+            String recipe=book.currentRecipe();
+            ResearchFeedbackScene.check(!recipe.isEmpty(),"Crucible ribbon did not open a recipe");
+            button(book,"research.thaumcraft.next_variant");
+            ResearchFeedbackScene.check(!book.currentRecipe().equals(recipe),"Next variant did not change the recipe");
+            button(book,"research.thaumcraft.previous_variant");
+            ResearchFeedbackScene.check(book.currentRecipe().equals(recipe),"Previous variant did not restore the recipe");
+            phase=26;wait=ticks;
+        }else if(phase==26&&ticks-wait>9&&client.gui.screen() instanceof ResearchScreen book){
+            capture(client,"research84-crucible-"+initialLanguage);
+            book.onClose();book.onClose();
+            book.mouseScrolled(book.width/2D,book.height/2D,0,-3);
+            var center=book.nodeCenter("UNLOCKINFUSION");
+            click(book,center[0],center[1]);
+            phase=27;
+        }else if(phase==27&&client.gui.screen() instanceof ResearchScreen book&&!book.mapView()){
+            clickRecipe(book,"thaumcraft:RobeLegs",true);
+            ResearchFeedbackScene.check(book.currentRecipe().equals("thaumcraft:RobeLegs")&&book.readerLayoutFits(),
+                "The Thaumaturge's Leggings ribbon opened the wrong recipe or moved the book");
+            phase=28;wait=ticks;
+        }else if(phase==28&&ticks-wait>9&&client.gui.screen() instanceof ResearchScreen book){
+            capture(client,"research84-thaumaturges-leggings-"+initialLanguage);
+            clickRecipe(book,"thaumcraft:RobeBoots",true);
+            ResearchFeedbackScene.check(book.currentRecipe().equals("thaumcraft:RobeBoots"),"A second ribbon did not switch recipes");
+            book.onClose();
+            ResearchFeedbackScene.check(book.currentRecipe().isEmpty()&&!book.mapView(),"Escape closed the research along with the recipe");
+            Thaumcraft.LOGGER.info("RESEARCH84_RECIPE_RIBBONS_OK");
             client.getSingleplayerServer().execute(ResearchFeedbackScene::openTable);
             phase=4;
         }else if(phase==4&&client.gui.screen() instanceof TheoryScreen board&&board.getMenu().value(10)==1){
@@ -125,6 +164,18 @@ public final class ResearchFeedbackClientProof {
         var button=screen.children().stream().filter(c->c instanceof Button).map(c->(Button)c)
             .filter(b->b.visible&&b.active&&b.getMessage().getString().equals(label)).findFirst().orElseThrow();
         click(screen,button.getX()+button.getWidth()/2D,button.getY()+button.getHeight()/2D);
+    }
+    static void clickRecipe(ResearchScreen screen,String recipe,boolean ribbon){
+        String label=BookRecipes.result(BookRecipes.get(recipe)).getHoverName().getString();
+        Comparator<Button> leftToRight=Comparator.comparingInt(Button::getX);
+        var button=screen.children().stream().filter(c->c instanceof Button).map(c->(Button)c)
+            .filter(b->b.visible&&b.active&&b.getMessage().getString().equals(label))
+            .min(ribbon?leftToRight.reversed():leftToRight).orElseThrow();
+        click(screen,button.getX()+button.getWidth()/2D,button.getY()+button.getHeight()/2D);
+    }
+    private static boolean completed(ResearchScreen book,String key){
+        var entry=ResearchCatalog.BY_KEY.get(key);
+        return book.getMenu().stage(ResearchCatalog.ENTRIES.indexOf(entry))>entry.stages().size();
     }
     private static void click(Screen screen,double x,double y){
         var input=new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));

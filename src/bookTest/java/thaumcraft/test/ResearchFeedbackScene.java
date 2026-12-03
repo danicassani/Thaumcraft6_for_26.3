@@ -71,6 +71,12 @@ public final class ResearchFeedbackScene {
         check(ResearchService.state(player).raw("OBSERVATION","BASICS")>=16,"Observation did not cross a threshold");
     }
 
+    public static void prepareRecipeTopics(){
+        var state=ResearchService.state(player).stage("UNLOCKALCHEMY",4).stage("UNLOCKINFUSION",3);
+        KnowledgeStore.write(player,state);
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void openTable(){player.openMenu(table);}
     public static void prepareLastCard(){
         var session=table.session();
