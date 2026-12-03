@@ -58,7 +58,11 @@ public final class KnowledgeProbe {
         require(!ResearchService.advance(player,"FIRSTSTEPS"),"Parents bypassed");ResearchService.flag(player,"!gotcrystals");net.minecraftforge.event.entity.player.PlayerWakeUpEvent.BUS.post(new net.minecraftforge.event.entity.player.PlayerWakeUpEvent(player,false,true));
         boolean journal=false;for(int i=0;i<player.getInventory().getContainerSize();i++)if(player.getInventory().getItem(i).is(Items.WRITTEN_BOOK))journal=true;require(journal,"Wake event did not provide dream journal");
         ArcaneContent.SALIS.get().useOn(context(player));require(ResearchService.hasBook(player)&&player.getMainHandItem().getCount()==1&&level.getBlockState(TABLE).isAir(),"Salis did not create book");
-        ResearchService.openBook(player);require(ResearchService.knows(player,"FIRSTSTEPS@1")&&ResearchService.knows(player,"KNOWLEDGETYPES"),"Book bootstrap failed");
+        ResearchService.openBook(player);
+        var book=new ResearchMenu(1,player.getInventory());
+        int first=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));
+        require(book.stage(first)==0&&!ResearchService.knows(player,"KNOWLEDGETYPES"),"Browsing the book started research");
+        require(book.clickMenuButton(player,ResearchMenu.openButton(first))&&ResearchService.knows(player,"FIRSTSTEPS@1")&&ResearchService.knows(player,"KNOWLEDGETYPES"),"First Steps bootstrap failed");
         level.setBlockAndUpdate(TABLE,Blocks.CRAFTING_TABLE.defaultBlockState());ArcaneContent.SALIS.get().useOn(context(player));
         require(level.getBlockEntity(TABLE) instanceof ArcaneWorkbenchEntity&&ResearchService.state(player).crafts().contains("thaumcraft:arcane_workbench"),"Workbench proof missing");
         require(ResearchService.advance(player,"FIRSTSTEPS")&&ResearchService.knows(player,"FIRSTSTEPS@2"),"Workbench did not advance first stage");

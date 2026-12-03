@@ -70,11 +70,19 @@ public final class ResearchTableEntity extends thaumcraft.devices.AuraDeviceEnti
         for(var need:card.needs()){int n=need.stack().getCount();for(int i=0;i<size&&n>0;i++)if(matchesNeed(need.stack(),p.getInventory().getItem(i))){int use=Math.min(n,left[i]);left[i]-=use;n-=use;if(need.consume())take[i]+=use;}if(n>0)return null;}
         return take;
     }
-    public boolean ready(Player p,int index){
-        if(!active(p)||index<0||index>=session.choices.size())return false;var card=session.choices.get(index);int ink=card.kind()==TheoryCards.Kind.SCRIPTING?2:1;
-        if(card.cost()>session.inspiration||!TheoryContent.ink(inventory.getItem(0),ink)||plan(p,card)==null||card.kind()==TheoryCards.Kind.SCRIPTING&&!inventory.getItem(1).is(Items.PAPER))return false;
-        return TheoryCards.apply(card,session.copy(),p,ResearchService.state(p))!=null;
+    enum CardStatus { READY, OWNER, INSPIRATION, INK, ITEMS, PAPER, EFFECT }
+    CardStatus cardStatus(Player p,int index){
+        if(!active(p)||index<0||index>=session.choices.size())return CardStatus.OWNER;
+        var card=session.choices.get(index);
+        int ink=card.kind()==TheoryCards.Kind.SCRIPTING?2:1;
+        if(card.cost()>session.inspiration)return CardStatus.INSPIRATION;
+        if(!TheoryContent.ink(inventory.getItem(0),ink))return CardStatus.INK;
+        if(plan(p,card)==null)return CardStatus.ITEMS;
+        if(card.kind()==TheoryCards.Kind.SCRIPTING&&!inventory.getItem(1).is(Items.PAPER))return CardStatus.PAPER;
+        return TheoryCards.apply(card,session.copy(),p,ResearchService.state(p))!=null?CardStatus.READY:CardStatus.EFFECT;
     }
+    public boolean ready(Player p,int index){return cardStatus(p,index)==CardStatus.READY;}
+    boolean canFinish(Player p){return active(p)&&session.inspiration<=0&&session.choices.isEmpty();}
     public boolean play(Player p,int index){
         if(!ready(p,index))return false;var card=session.choices.get(index);var next=session.copy();var old=ResearchService.state(p);var effect=TheoryCards.apply(card,next,p,old);var take=plan(p,card);if(effect==null||take==null)return false;
         PlayerWarpStore.State warp=null;
@@ -91,11 +99,13 @@ public final class ResearchTableEntity extends thaumcraft.devices.AuraDeviceEnti
         commit(next);p.getInventory().setChanged();return true;
     }
     public boolean finish(Player p){
-        if(!active(p)||session.inspiration>0||!session.choices.isEmpty())return false;var state=ResearchService.state(p);
+        if(!canFinish(p))return false;
+        var previous=ResearchService.state(p);var state=previous;
         for(var reward:session.rewards().entrySet())state=state.addPoints("THEORY",reward.getKey(),reward.getValue());
-        if(!KnowledgeStore.write(p,state))return false;commit(null);return true;
+        if(!KnowledgeStore.write(p,state))return false;
+        commit(null);ResearchFeedback.earned(p,previous,state);return true;
     }
-    public boolean cancel(Player p){if(!active(p))return false;commit(null);return true;}
+    public boolean cancel(Player p){if(!active(p)||session.inspiration<=0)return false;commit(null);return true;}
     @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);for(int i=0;i<2;i++)if(!inventory.getItem(i).isEmpty())out.store("slot"+i,ItemStack.CODEC,inventory.getItem(i));if(unsupported!=null)out.store("theory",Codec.PASSTHROUGH,new com.mojang.serialization.Dynamic<>(NbtOps.INSTANCE,unsupported));else if(session!=null)out.store("theory",TheorySession.CODEC,session);}
     @Override protected void loadAdditional(ValueInput in){
         super.loadAdditional(in);for(int i=0;i<2;i++)inventory.setItem(i,in.read("slot"+i,ItemStack.CODEC).orElse(ItemStack.EMPTY));

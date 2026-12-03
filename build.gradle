@@ -4,7 +4,7 @@ plugins {
     id 'eclipse'
     id 'net.minecraftforge.gradle' version '7.0.17'
 }
-version = '6.1.BETA26-port.82-forge66.0.13'
+version = '6.1.BETA26-port.86-forge66.0.13'
 group = 'griglog.thaumcraft'
 base.archivesName = 'thaumcraft'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -152,6 +152,11 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 processResources {
     from('src/main/resources') { include 'assets/thaumcraft/textures/**' }
+    from('src/main/resources') {
+        include 'assets/thaumcraft/sounds/learn.ogg', 'assets/thaumcraft/sounds/spill.ogg'
+        include 'assets/thaumcraft/sounds/clack?.ogg', 'assets/thaumcraft/sounds/page?.ogg'
+        include 'assets/thaumcraft/sounds/pageturn.ogg', 'assets/thaumcraft/sounds/write?.ogg'
+    }
 }
 
 tasks.named('test') { useJUnitPlatform() }

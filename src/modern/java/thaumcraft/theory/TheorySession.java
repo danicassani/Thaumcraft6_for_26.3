@@ -19,7 +19,8 @@ public final class TheorySession {
         Codec.unboundedMap(CATEGORY,Codec.intRange(1,100000)).fieldOf("totals").forGetter(s->s.totals),
         CATEGORY.listOf().validate(l->new HashSet<>(l).size()==l.size()?DataResult.success(l):DataResult.error(()->"Duplicate blocked category")).fieldOf("blocked").forGetter(s->new ArrayList<>(s.blocked)),
         TheoryCards.Card.CODEC.listOf().validate(l->l.size()<=3?DataResult.success(l):DataResult.error(()->"Too many choices")).fieldOf("choices").forGetter(s->s.choices),
-        Codec.STRING.listOf().validate(l->l.size()<=32&&l.stream().allMatch(TheoryCards::validAidCard)?DataResult.success(l):DataResult.error(()->"Unknown aids")).fieldOf("aids").forGetter(s->s.aids)
+        Codec.STRING.listOf().validate(l->l.size()<=TheoryCards.AIDS.values().stream().mapToInt(List::size).sum()&&l.stream().allMatch(TheoryCards::validAidCard)?DataResult.success(l):DataResult.error(()->"Unknown aids")).fieldOf("aids").forGetter(s->s.aids),
+        TheoryCards.Card.CODEC.optionalFieldOf("last_card").forGetter(s->s.lastCard)
     ).apply(i,TheorySession::new)).validate(s->s.inspiration<=s.maximum?DataResult.success(s):DataResult.error(()->"Excess inspiration"));
     public final String owner;
     public int inspiration,maximum,bonus,penalty,played;
@@ -27,12 +28,14 @@ public final class TheorySession {
     public final Set<String> blocked;
     public List<TheoryCards.Card> choices;
     public final List<String> aids;
-    private TheorySession(int version,String owner,int inspiration,int maximum,int bonus,int penalty,int played,Map<String,Integer> totals,List<String> blocked,List<TheoryCards.Card> choices,List<String> aids){
+    public Optional<TheoryCards.Card> lastCard;
+    private TheorySession(int version,String owner,int inspiration,int maximum,int bonus,int penalty,int played,Map<String,Integer> totals,List<String> blocked,List<TheoryCards.Card> choices,List<String> aids,Optional<TheoryCards.Card> lastCard){
+        this.lastCard=lastCard;
         this.owner=owner;this.inspiration=inspiration;this.maximum=maximum;this.bonus=bonus;this.penalty=penalty;this.played=played;
         this.totals=new TreeMap<>(totals);this.blocked=new HashSet<>(blocked);this.choices=List.copyOf(choices);this.aids=new ArrayList<>(aids);
     }
-    public static TheorySession start(UUID owner,int maximum,List<String> aids){return new TheorySession(1,owner.toString(),maximum-aids.size(),maximum,0,0,0,Map.of(),List.of(),List.of(),aids.stream().flatMap(k->TheoryCards.AIDS.get(k).stream().map(v->k+"#"+v.name())).toList());}
-    public TheorySession copy(){return new TheorySession(1,owner,inspiration,maximum,bonus,penalty,played,totals,new ArrayList<>(blocked),choices,aids);}
+    public static TheorySession start(UUID owner,int maximum,List<String> aids){return new TheorySession(1,owner.toString(),maximum-aids.size(),maximum,0,0,0,Map.of(),List.of(),List.of(),aids.stream().flatMap(k->TheoryCards.AIDS.get(k).stream().map(v->k+"#"+v.name())).toList(),Optional.empty());}
+    public TheorySession copy(){return new TheorySession(1,owner,inspiration,maximum,bonus,penalty,played,totals,new ArrayList<>(blocked),choices,aids,lastCard);}
     public int total(String c){return totals.getOrDefault(c,0);}
     public void add(String c,int amount){int n=total(c)+amount;if(n<=0)totals.remove(c);else totals.put(c,Math.min(100000,n));}
     public void inspire(int amount){inspiration=Math.max(0,Math.min(maximum,inspiration+amount));}

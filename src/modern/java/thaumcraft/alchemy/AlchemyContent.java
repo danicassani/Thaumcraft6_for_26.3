@@ -50,5 +50,5 @@ public final class AlchemyContent {
     public static String aspect(ItemStack s){return s.getOrDefault(ESSENCE.get(),"");}
     public static int amount(ItemStack s){return s.getOrDefault(AMOUNT.get(),0);}
     public static ItemStack remainder(ItemStack s){if(s.is(PHIAL.get())&&amount(s)==10&&!aspect(s).isEmpty())return new ItemStack(PHIAL.get());var r=s.getCraftingRemainder();return r==null?ItemStack.EMPTY:r.create();}
-    public static void register(BusGroup bus){COMPONENTS.register(bus);TYPES.register(bus);MENUS.register(bus);}
+    public static void register(BusGroup bus){COMPONENTS.register(bus);TYPES.register(bus);MENUS.register(bus);CrucibleEffects.register(bus);}
 }

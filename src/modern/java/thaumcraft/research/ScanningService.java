@@ -26,6 +26,7 @@ public final class ScanningService {
         for(var category:ResearchCatalog.CATEGORIES){int points=AspectCatalog.observation(category,aspects);if(points>0)next=next.addPoints("OBSERVATION",category,points);}
         for(var flag:triggers)next=next.flag(flag);
         if(!KnowledgeStore.write(player,next))return false;
+        ResearchFeedback.earned(player,state,next);
         var message=Component.translatable(aspects.isEmpty()?"research.thaumcraft.studied":"research.thaumcraft.scanned");
         aspects.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->message.append(" ").append(Component.translatable("tc.aspect."+e.getKey())).append(" "+e.getValue()));
         player.sendOverlayMessage(message);return true;

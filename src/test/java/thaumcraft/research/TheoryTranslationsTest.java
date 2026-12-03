@@ -12,7 +12,7 @@ final class TheoryTranslationsTest {
     String first=entry.getKey().endsWith(".infuse")?"25":"Alchemy";
     String text=assertDoesNotThrow(()->String.format(Locale.ROOT,entry.getValue().getAsString(),first,25),entry.getKey());assertFalse(text.contains("%s")||text.contains("%%"),entry.getKey());count++;
    }
-   assertEquals(32,count);assertEquals("Bloquea Alchemy; Básicos +5%.",String.format(Locale.ROOT,JsonParser.parseString(Files.readString(Path.of("src/modern/resources/assets/thaumcraft/lang/es_es.json"))).getAsJsonObject().get("theory.thaumcraft.effect.reject").getAsString(),"Alchemy",25));
+   assertEquals(thaumcraft.theory.TheoryCards.Kind.values().length,count);assertEquals("Bloquea Alchemy; Básicos +5%.",String.format(Locale.ROOT,JsonParser.parseString(Files.readString(Path.of("src/modern/resources/assets/thaumcraft/lang/es_es.json"))).getAsJsonObject().get("theory.thaumcraft.effect.reject").getAsString(),"Alchemy",25));
   }
  }
 }

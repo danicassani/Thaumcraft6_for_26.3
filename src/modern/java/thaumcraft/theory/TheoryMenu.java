@@ -11,7 +11,8 @@ public final class TheoryMenu extends AbstractContainerMenu {
     private final ResearchTableEntity table;
     private final Player owner;
     private final Container inventory;
-    private final ContainerData data=new SimpleContainerData(45);
+    private static final int REWARDS=45, LAST_CARD=52, CARD_REASONS=58, CAN_FINISH=61;
+    private final ContainerData data=new SimpleContainerData(62);
     private int selectedAids;
     public TheoryMenu(int id,Inventory inv){this(id,inv,null);}
     public TheoryMenu(int id,Inventory inv,ResearchTableEntity table){
@@ -30,9 +31,41 @@ public final class TheoryMenu extends AbstractContainerMenu {
         data.set(11,ResearchService.knows(owner,"THEORYRESEARCH")?1:0);data.set(12,s!=null&&s.inspiration>0&&s.choices.isEmpty()&&inventory.getItem(1).is(Items.PAPER)&&table.owned(owner)?1:0);
         int blocked=0;if(s!=null)for(int i=0;i<7;i++)if(s.blocked.contains(ResearchCatalog.CATEGORIES.get(i)))blocked|=1<<i;data.set(13,blocked);
         for(int i=0;i<7;i++)data.set(14+i,s==null?0:Math.min(32766,s.total(ResearchCatalog.CATEGORIES.get(i))));
-        for(int i=0;i<3;i++){int base=21+i*8;var c=s==null||i>=s.choices.size()?null:s.choices.get(i);data.set(base,c==null?0:c.kind().ordinal()+1);if(c!=null){data.set(base+1,c.category());data.set(base+2,c.a());data.set(base+3,c.b());data.set(base+4,Math.min(32766,c.amount()));data.set(base+5,c.cost()+2);data.set(base+6,table.ready(owner,i)?1:0);data.set(base+7,c.aid()?1:0);}}
+        for(int i=0;i<3;i++){
+            int base=21+i*8;
+            var card=s==null||i>=s.choices.size()?null:s.choices.get(i);
+            data.set(base,card==null?0:card.kind().ordinal()+1);
+            if(card==null)continue;
+            var status=table.cardStatus(owner,i);
+            data.set(base+1,card.category());data.set(base+2,card.a());data.set(base+3,card.b());
+            data.set(base+4,Math.min(32766,card.amount()));data.set(base+5,card.cost()+2);
+            data.set(base+6,status==ResearchTableEntity.CardStatus.READY?1:0);
+            data.set(base+7,card.aid()?1:0);data.set(CARD_REASONS+i,status.ordinal());
+        }
+        var state=ResearchService.state(owner);
+        var rewards=s==null?Map.<String,Integer>of():s.rewards();
+        for(int i=0;i<ResearchCatalog.CATEGORIES.size();i++){
+            String category=ResearchCatalog.CATEGORIES.get(i);
+            int raw=state==null?0:state.raw("THEORY",category);
+            data.set(REWARDS+i,Math.min(KnowledgeState.MAX_POINTS-raw,rewards.getOrDefault(category,0)));
+        }
+        var last=s==null?null:s.lastCard.orElse(null);
+        data.set(LAST_CARD,last==null?0:last.kind().ordinal()+1);
+        if(last!=null){
+            data.set(LAST_CARD+1,last.category());data.set(LAST_CARD+2,last.a());data.set(LAST_CARD+3,last.b());
+            data.set(LAST_CARD+4,Math.min(32766,last.amount()));data.set(LAST_CARD+5,last.aid()?1:0);
+        }
+        data.set(CAN_FINISH,table.canFinish(owner)?1:0);
     }
     public TheoryCards.Card card(int index){int b=21+index*8,k=value(b);return k<=0?null:new TheoryCards.Card(TheoryCards.Kind.values()[k-1],value(b+1),value(b+2),value(b+3),value(b+4),0,value(b+7)==1);}
+    public int reward(int category){return value(REWARDS+category);}
+    public boolean canFinish(){return value(CAN_FINISH)==1;}
+    public String cardReason(int index){return ResearchTableEntity.CardStatus.values()[value(CARD_REASONS+index)].name().toLowerCase(Locale.ROOT);}
+    public TheoryCards.Card lastCard(){
+        int kind=value(LAST_CARD);
+        return kind==0?null:new TheoryCards.Card(TheoryCards.Kind.values()[kind-1],value(LAST_CARD+1),value(LAST_CARD+2),
+            value(LAST_CARD+3),value(LAST_CARD+4),0,value(LAST_CARD+5)==1);
+    }
     public int packet(int action){return value(0)*32+action;}
     @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
     @Override public boolean stillValid(Player p){return p==owner&&(table==null||table.valid(p));}

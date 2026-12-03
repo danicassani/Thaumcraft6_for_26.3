@@ -15,24 +15,30 @@ public final class TheoryCards {
     public enum Kind { EXPERIMENTATION, ANALYZE, BALANCE, PONDER, RETHINK, REJECT, INSPIRED,
         CALIBRATE, FOCUS, MEASURE, SCRIPTING, CONCENTRATE, REACTIONS, SYNTHESIS,
         TINKER, MINDMATTER, CELESTIAL, SPELLBINDING, AWARENESS, REALIZATION, REVELATION,
-        TRUTH, SYNERGY, ENCHANTMENT, BEACON, GLYPHS, PORTAL, CHANNEL, INFUSE, SCULPTING, CURIO, DARK_WHISPERS }
+        TRUTH, SYNERGY, ENCHANTMENT, BEACON, GLYPHS, PORTAL, CHANNEL, INFUSE, SCULPTING, CURIO, DARK_WHISPERS, STUDY, NOTATION }
     public static final List<String> ASPECTS=List.copyOf(thaumcraft.crystals.CrystalAspects.COLORS.keySet());
     private static final List<String> MACHINES=List.of("thaumcraft:vis_resonator","thaumcraft:thaumometer","minecraft:anvil","minecraft:activator_rail","minecraft:dispenser","minecraft:dropper","minecraft:enchanting_table","minecraft:ender_chest","minecraft:jukebox","minecraft:daylight_detector","minecraft:piston","minecraft:hopper","minecraft:sticky_piston","minecraft:map","minecraft:compass","minecraft:tnt_minecart","minecraft:comparator","minecraft:clock");
     private static final List<String> INFUSE_ITEMS=List.of("thaumcraft:alumentum","thaumcraft:nitor_yellow","thaumcraft:amber","thaumcraft:brain","thaumcraft:fabric","thaumcraft:salis_mundus","thaumcraft:ingot_thaumium","thaumcraft:ingot_brass","thaumcraft:quicksilver","minecraft:gold_ingot","minecraft:iron_ingot","minecraft:diamond","minecraft:emerald","minecraft:blaze_rod","minecraft:leather","minecraft:white_wool","minecraft:brick","minecraft:arrow","minecraft:egg","minecraft:feather","minecraft:glowstone_dust","minecraft:redstone","minecraft:ghast_tear","minecraft:gunpowder","minecraft:bow","minecraft:golden_sword","minecraft:iron_sword","minecraft:iron_pickaxe","minecraft:golden_pickaxe","minecraft:quartz","minecraft:apple");
-    public static final Map<String,List<Kind>> AIDS=Map.of(
-        "thaumcraft:crucible",List.of(Kind.CONCENTRATE,Kind.REACTIONS,Kind.SYNTHESIS),
-        "thaumcraft:infusion_matrix",List.of(Kind.MEASURE,Kind.CHANNEL,Kind.INFUSE),
-        "thaumcraft:jar_brain",List.of(Kind.DARK_WHISPERS),
-        "thaumcraft:arcane_workbench",List.of(Kind.CALIBRATE,Kind.TINKER,Kind.MINDMATTER),
-        "minecraft:enchanting_table",List.of(Kind.ENCHANTMENT),"minecraft:beacon",List.of(Kind.BEACON),
-        "thaumcraft:stone_ancient_glyphed",List.of(Kind.GLYPHS),"minecraft:nether_portal",List.of(Kind.PORTAL),"minecraft:end_portal",List.of(Kind.PORTAL));
+    public static final Map<String,List<Kind>> AIDS=Map.ofEntries(
+        Map.entry("minecraft:bookshelf",List.of(Kind.BALANCE,Kind.NOTATION,Kind.NOTATION,Kind.STUDY,Kind.STUDY,Kind.STUDY)),
+        Map.entry("thaumcraft:crucible",List.of(Kind.CONCENTRATE,Kind.REACTIONS,Kind.SYNTHESIS)),
+        Map.entry("thaumcraft:infusion_matrix",List.of(Kind.MEASURE,Kind.CHANNEL,Kind.INFUSE)),
+        Map.entry("thaumcraft:jar_brain",List.of(Kind.DARK_WHISPERS)),
+        Map.entry("thaumcraft:arcane_workbench",List.of(Kind.CALIBRATE,Kind.TINKER,Kind.MINDMATTER)),
+        Map.entry("thaumcraft:wand_workbench",List.of(Kind.FOCUS,Kind.AWARENESS,Kind.SPELLBINDING)),
+        Map.entry("thaumcraft:golem_builder",List.of(Kind.SCULPTING,Kind.SCRIPTING,Kind.SYNERGY)),
+        Map.entry("minecraft:enchanting_table",List.of(Kind.ENCHANTMENT)),
+        Map.entry("minecraft:beacon",List.of(Kind.BEACON)),
+        Map.entry("thaumcraft:stone_ancient_glyphed",List.of(Kind.GLYPHS)),
+        Map.entry("minecraft:nether_portal",List.of(Kind.PORTAL)),
+        Map.entry("minecraft:end_portal",List.of(Kind.PORTAL)));
     public static final List<String> AID_KEYS=AIDS.keySet().stream().sorted().toList();
     public record Card(Kind kind,int category,int a,int b,int amount,long seed,boolean aid){
         public static final Codec<Card> CODEC=RecordCodecBuilder.<Card>create(i->i.group(
             Codec.STRING.comapFlatMap(s->{try{return DataResult.success(Kind.valueOf(s));}catch(Exception e){return DataResult.error(()->"Unknown theory card");}},Kind::name).fieldOf("kind").forGetter(Card::kind),
             Codec.intRange(0,6).fieldOf("category").forGetter(Card::category),Codec.intRange(0,36).fieldOf("a").forGetter(Card::a),Codec.intRange(0,36).fieldOf("b").forGetter(Card::b),
             Codec.intRange(0,100000).fieldOf("amount").forGetter(Card::amount),Codec.LONG.fieldOf("seed").forGetter(Card::seed),Codec.BOOL.fieldOf("aid").forGetter(Card::aid)
-        ).apply(i,Card::new)).validate(c->c.kind()==Kind.CURIO&&c.a()>=7||c.kind()==Kind.INFUSE&&c.b()>=INFUSE_ITEMS.size()?DataResult.error(()->"Invalid theory item variant"):DataResult.success(c));
+        ).apply(i,Card::new)).validate(c->c.kind()==Kind.CURIO&&c.a()>=7||c.kind()==Kind.INFUSE&&c.b()>=INFUSE_ITEMS.size()||c.kind()==Kind.NOTATION&&(c.b()>=ResearchCatalog.CATEGORIES.size()||c.b()==c.category())?DataResult.error(()->"Invalid theory item variant"):DataResult.success(c));
         public String cat(){return ResearchCatalog.CATEGORIES.get(category);}
         public int cost(){return switch(kind){case EXPERIMENTATION,ANALYZE,PONDER,INSPIRED->2;case REJECT->0;case RETHINK,PORTAL->-1;case BEACON->-2;default->1;};}
         public List<Need> needs(){return switch(kind){
@@ -56,6 +62,18 @@ public final class TheoryCards {
         if(!aid&&!fixed.isEmpty()&&!cats.contains(cat))return null;
         switch(kind){
             case ANALYZE->{var state=ResearchService.state(player);var choices=cats.stream().filter(c->!c.equals("BASICS")&&state.raw("OBSERVATION",c)>=16).toList();if(choices.isEmpty())return null;cat=choices.get(random.nextInt(choices.size()));}
+            case STUDY->{
+                if(!aid||cats.isEmpty())return null;
+                cat=cats.get(random.nextInt(cats.size()));
+            }
+            case NOTATION->{
+                if(!aid)return null;
+                var ranked=session.totals.entrySet().stream().filter(e->!session.blocked.contains(e.getKey()))
+                    .sorted(Map.Entry.<String,Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).toList();
+                if(ranked.size()<2||ranked.getFirst().getValue().equals(ranked.getLast().getValue()))return null;
+                cat=ranked.getFirst().getKey();
+                b=ResearchCatalog.CATEGORIES.indexOf(ranked.getLast().getKey());
+            }
             case BALANCE->{if(session.totals.keySet().stream().filter(c->!session.blocked.contains(c)).count()<2)return null;}
             case PONDER->{if(session.totals.keySet().stream().noneMatch(c->!session.blocked.contains(c)))return null;}
             case RETHINK->{if(session.totals.values().stream().mapToInt(Integer::intValue).sum()<10)return null;}
@@ -96,6 +114,14 @@ public final class TheoryCards {
             case PONDER->{var keys=s.totals.keySet().stream().filter(k->!s.blocked.contains(k)).toList();if(keys.isEmpty())return null;for(int n=0;n<25;n++)s.add(keys.get(n%keys.size()),1);s.add("BASICS",5);s.bonus++;}
             case RETHINK->{if(s.totals.values().stream().mapToInt(Integer::intValue).sum()<10)return null;for(int n=0;n<10;n++){var keys=new ArrayList<>(s.totals.keySet());s.add(keys.get(n%keys.size()),-1);}s.add("BASICS",1+r.nextInt(10));s.bonus++;}
             case REJECT->{if(s.blocked.contains(c)||s.total(c)<=0)return null;s.add("BASICS",5);s.blocked.add(c);}
+            case STUDY->s.add(c,15+r.nextInt(11));
+            case NOTATION->{
+                String target=ResearchCatalog.CATEGORIES.get(card.b());
+                int moved=s.total(c);
+                if(moved<=0||s.blocked.contains(c)||s.blocked.contains(target))return null;
+                s.add(c,-moved);
+                s.add(target,moved/2+r.nextInt(moved/2+1));
+            }
             case INSPIRED->s.add(c,card.amount());
             case CALIBRATE,FOCUS,MEASURE->{s.add(c,15);s.bonus++;}
             case SCRIPTING->s.add(c,25);
@@ -120,6 +146,6 @@ public final class TheoryCards {
             case GLYPHS->{s.add(ResearchCatalog.CATEGORIES.get(r.nextInt(7)),10+r.nextInt(11));s.add("ELDRITCH",10+r.nextInt(11));temp=5;}
             case PORTAL->{for(int n=0;n<2;n++)s.add(ResearchCatalog.CATEGORIES.get(r.nextInt(7)),5+r.nextInt(6));s.add("ELDRITCH",5+r.nextInt(6));s.bonus+=2;temp=5;normal=1;}
         }
-        s.inspire(-card.cost());s.played++;s.choices=List.of();return new Effect(knowledge,normal,temp,levels,reward);
+        s.inspire(-card.cost());s.played++;s.lastCard=Optional.of(card);s.choices=List.of();return new Effect(knowledge,normal,temp,levels,reward);
     }
 }

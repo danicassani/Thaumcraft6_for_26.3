@@ -1,9 +1,10 @@
 package thaumcraft.client;
 
+import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.gizmos.*;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -20,18 +21,60 @@ public final class ThaumometerSight {
     private static int receivedTick;
     private static Object world;
     private static ScanTarget target;
+    private static ScanInspection.Snapshot sparkling;
+    private static int lastSparkleTick;
+    private static final ArrayList<ScanSparkleParticle> sparkles=new ArrayList<>();
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){reset();}
-    private static void reset(){ScanInspection.clear();received=null;target=null;world=null;}
+    private static void reset(){clearSparkles();ScanInspection.clear();received=null;target=null;world=null;}
+    private static void clearSparkles(){
+        for(var particle:sparkles)particle.remove();
+        sparkles.clear();
+        sparkling=null;
+    }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();var p=mc.player;
-        if(p==null||mc.level==null||!ScanTarget.holdingMeter(p)){reset();return;}
+        if(p==null||mc.level==null||!p.isAlive()||p.isSpectator()||!ScanTarget.holdingMeter(p)){reset();return;}
         if(world!=mc.level){reset();world=mc.level;}
         var update=ScanInspection.client();if(update!=received){received=update;receivedTick=p.tickCount;}
         if(received!=null&&(p.tickCount-receivedTick>12||!received.dimension().equals(mc.level.dimension().identifier()))){ScanInspection.clear();received=null;}
         target=ScanTarget.find(p);
-        if(mc.gui.screen()!=null||mc.gui.hud.isHidden()||received==null||!received.matches(target)||!received.scannable())return;
-        int alpha=(110+(int)(45*(1+Math.sin((p.tickCount)*.25))))/2;
-        try(var ignored=mc.collectPerTickGizmos()){Gizmos.cuboid(target.bounds().inflate(.025),GizmoStyle.stroke((alpha<<24)|0xC888FF,1.5F));}
+        if(mc.gui.screen()!=null||mc.gui.overlay()!=null||mc.gui.hud.isHidden()||!mc.options.getCameraType().isFirstPerson()
+            ||received==null||!received.scannable()||!received.matches(target)){
+            clearSparkles();
+            return;
+        }
+        boolean changed=sparkling==null||!sparkling.matches(target);
+        if(changed)clearSparkles();
+        sparkling=received;
+        if(changed||p.tickCount-lastSparkleTick>=5){
+            emitSparkles(mc);
+            lastSparkleTick=p.tickCount;
+        }
+    }
+    private static void emitSparkles(Minecraft mc){
+        sparkles.removeIf(particle->!particle.isAlive());
+        var bounds=target.bounds().inflate(.035);
+        var random=mc.level.getRandom();
+        int perFace=Math.clamp((int)Math.ceil(bounds.getSize()*2),2,4);
+        for(var face:Direction.values()){
+            for(int i=0;i<perFace;i++){
+                double x=bounds.minX+random.nextDouble()*bounds.getXsize();
+                double y=bounds.minY+random.nextDouble()*bounds.getYsize();
+                double z=bounds.minZ+random.nextDouble()*bounds.getZsize();
+                switch(face){
+                    case DOWN->y=bounds.minY;
+                    case UP->y=bounds.maxY;
+                    case NORTH->z=bounds.minZ;
+                    case SOUTH->z=bounds.maxZ;
+                    case WEST->x=bounds.minX;
+                    case EAST->x=bounds.maxX;
+                }
+                if(mc.particleEngine.createParticle(ScanEffects.SPARKLE.get(),x,y,z,0,0,0) instanceof ScanSparkleParticle sparkle){
+                    if(target.entity()!=null)sparkle.attach(target.entity());
+                    sparkles.add(sparkle);
+                }
+            }
+        }
     }
     public static ScanInspection.Snapshot visible(){
         var mc=Minecraft.getInstance();return mc.player!=null&&mc.level!=null&&ScanTarget.holdingMeter(mc.player)&&mc.gui.screen()==null&&received!=null&&received.matches(target)&&received.dimension().equals(mc.level.dimension().identifier())?received:null;

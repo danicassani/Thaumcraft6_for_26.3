@@ -1,60 +1,131 @@
 package thaumcraft.research;
 
-import net.minecraft.world.entity.player.*;
-import net.minecraft.world.inventory.*;
+import java.util.List;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import thaumcraft.crystals.CrystalAspects;
 
-/** Book actions use the native menu button packet; no client-provided points, flags or stages. */
+/** The server sends display state and owns every discovery, requirement and payment. */
 public final class ResearchMenu extends AbstractContainerMenu {
-    private static final int SIZE=ResearchCatalog.ENTRIES.size();
-    private static final int ADDENDA=ResearchCatalog.ENTRIES.stream().mapToInt(e->e.addenda().size()).sum();
+    private static final int SIZE=ResearchCatalog.ENTRIES.size(), CATEGORY_COUNT=ResearchCatalog.CATEGORIES.size();
+    private static final int ADDENDUM_COUNT=ResearchCatalog.ENTRIES.stream().mapToInt(e->e.addenda().size()).sum();
+    private static final int GOAL_COUNT=64, POINT_COUNT=CATEGORY_COUNT*2, POINT_RADIX=32768;
+    private static final int SELECTED=SIZE, READY=SELECTED+1, POINTS=READY+1, POINTS_HIGH=POINTS+POINT_COUNT;
+    private static final int SCANS=POINTS_HIGH+POINT_COUNT, VALID=SCANS+1, TOPICS=VALID+1, PARENTS=TOPICS+SIZE;
+    private static final int CATEGORIES=PARENTS+SIZE, GOALS=CATEGORIES+CATEGORY_COUNT;
+    private static final int ADDENDA=GOALS+GOAL_COUNT, ASPECTS=ADDENDA+ADDENDUM_COUNT;
+    private static final int OPEN_BUTTON=1000, ADVANCE_BUTTON=2000, STAGE_RANGE=16;
+    public static final List<String> ASPECT_KEYS=CrystalAspects.COLORS.keySet().stream().sorted().toList();
+
     private final Player owner;
-    private final ContainerData data;
+    private final ContainerData data=new SimpleContainerData(ASPECTS+ASPECT_KEYS.size());
     private int selected=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));
+
     public ResearchMenu(int id,Inventory inventory){
-        super(ResearchContent.MENU.get(),id);owner=inventory.player;
-        data=new SimpleContainerData(SIZE*2+89+ADDENDA);data.set(SIZE,selected);addDataSlots(data);refresh();
+        super(ResearchContent.MENU.get(),id);
+        owner=inventory.player;
+        data.set(SELECTED,selected);
+        addDataSlots(data);
+        refresh();
     }
+
     private void refresh(){
         if(owner.level().isClientSide())return;
-        var state=ResearchService.state(owner);data.set(SIZE+17,state==null?0:1);if(state==null){data.set(SIZE+1,0);return;}
+        var state=ResearchService.state(owner);
+        data.set(VALID,state==null?0:1);
+        if(state==null){data.set(READY,0);return;}
+        for(int i=0;i<CATEGORY_COUNT;i++)
+            data.set(CATEGORIES+i,ResearchCatalog.categoryUnlocked(state,ResearchCatalog.CATEGORIES.get(i))?1:0);
+        if(!categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(ResearchCatalog.ENTRIES.get(selected).category())))
+            selected=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));
+        var visibleTopics=ResearchAtlas.visibleTopics(state);
+        int addendumIndex=0;
         for(int i=0;i<SIZE;i++){
-            var e=ResearchCatalog.ENTRIES.get(i);
-            data.set(i,ResearchCatalog.knows(state,e.key())?e.stages().size()+1:state.stages().getOrDefault(e.key(),0));
-            data.set(SIZE+18+i,state.stages().getOrDefault(e.key(),0)>0||state.flags().contains(e.key())||(!e.hidden()||!e.parents().isEmpty())&&ResearchService.parents(state,e)?1:0);
+            var entry=ResearchCatalog.ENTRIES.get(i);
+            int stage=state.stages().getOrDefault(entry.key(),0);
+            boolean complete=ResearchCatalog.knows(state,entry.key());
+            data.set(i,complete?entry.stages().size()+1:stage);
+            data.set(TOPICS+i,ResearchAtlas.canRead(state,entry)?2:visibleTopics.contains(entry.key())?1:0);
+            int missing=0;
+            for(int parent=0;parent<entry.parents().size();parent++)
+                if(!ResearchCatalog.knows(state,entry.parents().get(parent)))missing|=1<<parent;
+            data.set(PARENTS+i,missing);
+            for(var addendum:entry.addenda())
+                data.set(ADDENDA+addendumIndex++,ResearchCatalog.addendumVisible(state,entry,addendum)?1:0);
         }
-        int addendumIndex=0;for(var e:ResearchCatalog.ENTRIES)for(var a:e.addenda())data.set(SIZE*2+89+addendumIndex++,ResearchCatalog.knows(state,e.key())&&a.research().stream().allMatch(r->ResearchCatalog.knows(state,r))?1:0);
-        for(int c=0;c<7;c++)data.set(SIZE*2+18+c,ResearchCatalog.categoryUnlocked(state,ResearchCatalog.CATEGORIES.get(c))?1:0);
-        if(!ResearchCatalog.categoryUnlocked(state,ResearchCatalog.ENTRIES.get(selected).category()))selected=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));
-        for(int i=0;i<64;i++)data.set(SIZE*2+25+i,0);
-        var entry=ResearchCatalog.ENTRIES.get(selected);int current=state.stages().getOrDefault(entry.key(),0),goal=0;
-        if(current>0&&current<=entry.stages().size()){
-            var page=entry.stages().get(current-1);
-            for(var r:page.crafts())data.set(SIZE*2+25+goal++,state.crafts().contains(r.proof())?1:0);
-            for(var r:page.research())data.set(SIZE*2+25+goal++,ResearchCatalog.knows(state,r)?1:0);
-            for(var r:page.items()){int count=0;for(int n=0;n<owner.getInventory().getContainerSize();n++)if(r.matches(owner.getInventory().getItem(n)))count+=owner.getInventory().getItem(n).getCount();data.set(SIZE*2+25+goal++,count>=r.count()?1:0);}
-            for(var r:page.costs())data.set(SIZE*2+25+goal++,state.raw(r.kind(),r.category())>=r.amount()*r.progression()?1:0);
+        for(int i=0;i<ASPECT_KEYS.size();i++)data.set(ASPECTS+i,state.flags().contains("!"+ASPECT_KEYS.get(i))?1:0);
+        for(int i=0;i<POINT_COUNT;i++){
+            int raw=state.raw(i<CATEGORY_COUNT?"OBSERVATION":"THEORY",ResearchCatalog.CATEGORIES.get(i%CATEGORY_COUNT));
+            data.set(POINTS+i,raw%POINT_RADIX);data.set(POINTS_HIGH+i,raw/POINT_RADIX);
         }
-        data.set(SIZE,selected);data.set(SIZE+1,ResearchService.canAdvance(owner,ResearchCatalog.ENTRIES.get(selected))?1:0);data.set(SIZE+16,state.scans().size());
-        for(int i=0;i<14;i++)data.set(SIZE+2+i,Math.min(32766,state.raw(i<7?"OBSERVATION":"THEORY",ResearchCatalog.CATEGORIES.get(i%7))));
+        data.set(SELECTED,selected);data.set(SCANS,state.scans().size());
+        var entry=ResearchCatalog.ENTRIES.get(selected);
+        int current=state.stages().getOrDefault(entry.key(),0);
+        var checks=current>0&&current<=entry.stages().size()?ResearchService.requirements(owner,state,entry.stages().get(current-1)):null;
+        data.set(READY,checks!=null&&checks.complete()&&ResearchService.available(state,entry)?1:0);
+        for(int i=0;i<GOAL_COUNT;i++)data.set(GOALS+i,checks!=null&&i<checks.progress().size()?checks.progress().get(i):0);
     }
+
     @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
     public int stage(int index){return data.get(index);}
-    public int selected(){return data.get(SIZE);}
-    public boolean ready(){return data.get(SIZE+1)==1;}
-    public int points(boolean theory,int category){return data.get(SIZE+2+(theory?7:0)+category);}
-    public int scans(){return data.get(SIZE+16);}
-    public boolean validData(){return data.get(SIZE+17)==1;}
-    public boolean requirementDone(int index){return index>=0&&index<64&&data.get(SIZE*2+25+index)==1;}
-    public boolean categoryUnlocked(int index){return index==0||data.get(SIZE*2+18+index)==1;}
-    public boolean addendumVisible(int entry,int index){if(entry<0||entry>=SIZE||index<0||index>=ResearchCatalog.ENTRIES.get(entry).addenda().size())return false;int offset=0;for(int i=0;i<entry;i++)offset+=ResearchCatalog.ENTRIES.get(i).addenda().size();return data.get(SIZE*2+89+offset+index)==1;}
-    public boolean visible(int index){return data.get(SIZE+18+index)==1;}
+    public int selected(){return data.get(SELECTED);}
+    public boolean ready(){return data.get(READY)==1;}
+    public int points(boolean theory,int category){
+        int i=category+(theory?CATEGORY_COUNT:0);
+        return data.get(POINTS_HIGH+i)*POINT_RADIX+data.get(POINTS+i);
+    }
+    public int scans(){return data.get(SCANS);}
+    public boolean validData(){return data.get(VALID)==1;}
+    public int requirementProgress(int index){return index>=0&&index<GOAL_COUNT?data.get(GOALS+index):0;}
+    public boolean requirementDone(int index){
+        var entry=ResearchCatalog.ENTRIES.get(selected());
+        int stage=stage(selected());
+        if(stage<=0||stage>entry.stages().size()||index<0)return false;
+        var page=entry.stages().get(stage-1);
+        int nonConsumable=page.crafts().size()+page.research().size();
+        if(index<nonConsumable)return requirementProgress(index)==1;
+        int item=index-nonConsumable;
+        if(item<page.items().size())return requirementProgress(index)>=page.items().get(item).count();
+        int cost=item-page.items().size();
+        return cost<page.costs().size()&&requirementProgress(index)>=page.costs().get(cost).amount();
+    }
+    public boolean categoryUnlocked(int index){return index==0||data.get(CATEGORIES+index)==1;}
+    public boolean addendumVisible(int entry,int index){
+        if(entry<0||entry>=SIZE||index<0||index>=ResearchCatalog.ENTRIES.get(entry).addenda().size())return false;
+        int offset=0;
+        for(int i=0;i<entry;i++)offset+=ResearchCatalog.ENTRIES.get(i).addenda().size();
+        return data.get(ADDENDA+offset+index)==1;
+    }
+    public boolean visible(int index){return data.get(TOPICS+index)>0;}
+    public boolean canOpen(int index){return data.get(TOPICS+index)==2;}
+    public boolean parentMet(int entry,int parent){return (data.get(PARENTS+entry)&(1<<parent))==0;}
+    public boolean aspectKnown(int index){return data.get(ASPECTS+index)==1;}
+    public static int openButton(int entry){return OPEN_BUTTON+entry;}
+    public int advanceButton(){return ADVANCE_BUTTON+selected()*STAGE_RANGE+stage(selected());}
+
     @Override public boolean stillValid(Player player){return player==owner&&ResearchService.hasBook(player);}
     @Override public ItemStack quickMoveStack(Player player,int index){return ItemStack.EMPTY;}
     @Override public boolean clickMenuButton(Player player,int button){
         if(!stillValid(player)||player.level().isClientSide())return false;
-        if(button>=1000&&button<1000+SIZE){int target=button-1000;if(!visible(target)||!categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(ResearchCatalog.ENTRIES.get(target).category())))return false;selected=target;var chosen=ResearchCatalog.ENTRIES.get(target);var state=ResearchService.state(owner);if(state!=null&&state.stages().getOrDefault(chosen.key(),0)==0&&ResearchService.canAdvance(owner,chosen))ResearchService.advance(owner,chosen.key());broadcastChanges();return true;}
-        if(button==0){boolean changed=ResearchService.advance(player,ResearchCatalog.ENTRIES.get(selected).key());broadcastChanges();return changed;}
+        refresh();
+        if(button>=OPEN_BUTTON&&button<OPEN_BUTTON+SIZE){
+            int target=button-OPEN_BUTTON;
+            var chosen=ResearchCatalog.ENTRIES.get(target);
+            if(!canOpen(target)||!categoryUnlocked(ResearchCatalog.CATEGORIES.indexOf(chosen.category())))return false;
+            selected=target;
+            if(stage(target)==0&&ResearchService.canAdvance(owner,chosen))ResearchService.advance(owner,chosen.key());
+            broadcastChanges();
+            return true;
+        }
+        if(button==advanceButton()&&ready()){
+            boolean changed=ResearchService.advance(player,ResearchCatalog.ENTRIES.get(selected).key());
+            broadcastChanges();
+            return changed;
+        }
         return false;
     }
 }
