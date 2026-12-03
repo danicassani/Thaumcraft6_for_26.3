@@ -9,11 +9,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.registries.*;
 import thaumcraft.content.SimpleContent;
 
-/** Cosmetic scan feedback, emitted only for the server-selected target. */
+/** Particle and sound registrations used by the thaumometer. */
 public final class ScanEffects {
     private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES=DeferredRegister.create(Registries.PARTICLE_TYPE,"thaumcraft");
     private static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(Registries.SOUND_EVENT,"thaumcraft");
     public static final RegistryObject<SimpleParticleType> RUNE=PARTICLES.register("scan_rune",()->new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> SPARKLE=PARTICLES.register("scan_sparkle",()->new SimpleParticleType(false));
     public static final RegistryObject<SoundEvent> SOUND=SOUNDS.register("scan",()->SoundEvent.createVariableRangeEvent(SimpleContent.id("scan")));
     private ScanEffects(){}
     public static void register(net.minecraftforge.eventbus.api.bus.BusGroup bus){PARTICLES.register(bus);SOUNDS.register(bus);}

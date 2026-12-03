@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:unstitch",
+      "resource": "thaumcraft:misc/particles",
+      "divisor_x": 64,
+      "divisor_y": 64,
+      "regions": [
+        {"sprite": "thaumcraft:scan_sparkle_cross_0", "x": 1, "y": 5, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_cross_1", "x": 5, "y": 5, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_cross_2", "x": 9, "y": 5, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_cross_3", "x": 13, "y": 5, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_round_0", "x": 1, "y": 8, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_round_1", "x": 5, "y": 8, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_round_2", "x": 9, "y": 8, "width": 1, "height": 1},
+        {"sprite": "thaumcraft:scan_sparkle_round_3", "x": 13, "y": 8, "width": 1, "height": 1}
+      ]
+    }
+  ]
+}
