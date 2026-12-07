@@ -2,37 +2,14 @@ plugins {
     id 'java'
     id 'idea'
     id 'eclipse'
-    id 'net.minecraftforge.gradle' version '7.0.17'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
-version = '6.1.BETA26-port.87-forge66.0.13'
+def neoForgeVersion = providers.gradleProperty('neoForgeVersion')
+def minecraftVersion = providers.gradleProperty('minecraftVersion')
+version = "6.1.BETA26-port.87-neoforge${neoForgeVersion.get()}"
 group = 'griglog.thaumcraft'
 base.archivesName = 'thaumcraft'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
-// Forge needs one mod root. Stage each task separately so resource processing
-// cannot delete compiler outputs on a clean build or a build-cache restore.
-// Declare these roots before runs: ForgeGradle captures SourceSet output snapshots.
-def stagedMainClasses = layout.buildDirectory.dir('staging/main/classes')
-def stagedMainResources = layout.buildDirectory.dir('staging/main/resources')
-def mergedMainOutput = layout.buildDirectory.dir('mod/main')
-tasks.named('compileJava', JavaCompile) {
-    destinationDirectory = stagedMainClasses
-}
-// Keep resource staging independent of SourceSet.output.resourcesDir.
-// Gradle's Copy destination convention otherwise resolves to the merged mod root.
-tasks.named('processResources') {
-    conventionMapping.map('destinationDir') { stagedMainResources.get().asFile }
-}
-def mergeMainMod = tasks.register('mergeMainMod', Sync) {
-    dependsOn tasks.named('compileJava'), tasks.named('processResources')
-    from stagedMainClasses
-    from stagedMainResources
-    into mergedMainOutput
-}
-sourceSets.main.output.classesDirs.setFrom(files(mergedMainOutput).builtBy(mergeMainMod))
-sourceSets.main.output.resourcesDir = mergedMainOutput.get().asFile
-sourceSets.main.output.builtBy(mergeMainMod)
-tasks.named('classes') { dependsOn mergeMainMod }
-
 // Reversible quarantine: 1.12.2 sources and resources stay intact.
 sourceSets.main {
     java.setSrcDirs(['src/modern/java'])
@@ -82,17 +59,23 @@ if (providers.gradleProperty('basicContentProbe').isPresent()) {
     sourceSets.main.java.srcDir('src/contentTest/java')
 }
 
-minecraft {
-    accessTransformer.from(file('src/modern/resources/META-INF/accesstransformer.cfg'))
+neoForge {
+    version = neoForgeVersion.get()
+    accessTransformers.from(file('src/modern/resources/META-INF/accesstransformer.cfg'))
+    mods {
+        thaumcraft { sourceSet(sourceSets.main) }
+    }
+    unitTest {
+        enable()
+        testedMod = mods.thaumcraft
+    }
     runs {
         configureEach {
-            workingDir = layout.projectDirectory.dir('run')
             if (providers.gradleProperty('graphicsProbe').isPresent()) systemProperty 'thaumcraft.graphicsProbe', providers.gradleProperty('graphicsProbe').get()
             if (providers.gradleProperty('containerFocusProbe').isPresent()) systemProperty 'thaumcraft.containerFocusProbe', providers.gradleProperty('containerFocusProbe').get()
             if (providers.gradleProperty('exchangeProbe').isPresent()) systemProperty 'thaumcraft.exchangeProbe', providers.gradleProperty('exchangeProbe').get()
             if (providers.gradleProperty('breakProbe').isPresent()) systemProperty 'thaumcraft.breakProbe', providers.gradleProperty('breakProbe').get()
             if (providers.gradleProperty('thaumaturgyProbe').isPresent()) systemProperty 'thaumcraft.thaumaturgyProbe', providers.gradleProperty('thaumaturgyProbe').get()
-            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
             if (providers.gradleProperty('worldgenProbe').isPresent()) systemProperty 'thaumcraft.worldgenProbe', providers.gradleProperty('worldgenProbe').get()
             if (providers.gradleProperty('bookProbe').isPresent()) systemProperty 'thaumcraft.bookProbe', providers.gradleProperty('bookProbe').get()
             if (providers.gradleProperty('eldritchProbe').isPresent()) systemProperty 'thaumcraft.eldritchProbe', providers.gradleProperty('eldritchProbe').get()
@@ -106,51 +89,54 @@ minecraft {
             if (providers.gradleProperty('auraProbe').isPresent()) {
                 systemProperty 'thaumcraft.auraProbe', providers.gradleProperty('auraProbe').get()
             }
-            mods {
-                register('thaumcraft') { source sourceSets.main }
-            }
         }
-        register('client')
-        register('server') {
-            workingDir = layout.projectDirectory.dir('run/server')
-            args '--nogui'
-            if (providers.gradleProperty('graphicsProbe').isPresent()) args '--world', 'graphics-smoke77'
-            if (providers.gradleProperty('containerFocusProbe').isPresent()) args '--world', 'container-focus-smoke76'
-            if (providers.gradleProperty('exchangeProbe').isPresent()) args '--world', 'exchange-smoke75'
-            if (providers.gradleProperty('breakProbe').isPresent()) args '--world', 'break-smoke74'
-            if (providers.gradleProperty('bookProbe').isPresent()) args '--world', 'book-smoke56'
-            if (providers.gradleProperty('eldritchProbe').isPresent()) args '--world', 'eldritch-smoke56'
-            if (providers.gradleProperty('worldgenProbe').isPresent()) args '--world', providers.gradleProperty('worldgenProbe').get().startsWith('pech') ? 'pech-smoke54' : providers.gradleProperty('worldgenProbe').get().startsWith('decoration') ? 'decoration-smoke53' : providers.gradleProperty('worldgenProbe').get().startsWith('wisp') ? 'wisp-smoke52' : providers.gradleProperty('worldgenProbe').get().startsWith('cult') ? 'cult-smoke51' : providers.gradleProperty('worldgenProbe').get().startsWith('structures') ? 'structures-smoke50' : 'worldgen-smoke49'
-            if (providers.gradleProperty('thaumaturgyProbe').isPresent()) args '--world', 'thaumaturgy-smoke'
-            if (providers.gradleProperty('infusionProbe').isPresent()) args '--world', providers.gradleProperty('infusionProbe').get().startsWith('finish') ? 'infusion-smoke55' : 'infusion-smoke'
-            if (providers.gradleProperty('essentiaProbe').isPresent()) args '--world', 'essentia-smoke'
-            if (providers.gradleProperty('alchemyProbe').isPresent()) args '--world', 'alchemy-smoke'
-            if (providers.gradleProperty('theoryProbe').isPresent()) args '--world', 'theory-smoke'
-            if (providers.gradleProperty('knowledgeProbe').isPresent()) args '--world', 'knowledge-smoke'
-            if (providers.gradleProperty('arcaneRiftProbe').isPresent()) args '--world', 'arcane-rifts-smoke'
-            if (providers.gradleProperty('m05Probe').isPresent()) args '--world', 'm05-devices-smoke'
-            if (providers.gradleProperty('auraProbe').isPresent()) args '--world', 'aura-step5-smoke'
+        client {
+            client()
+            gameDirectory = file('run/neoforge/client')
+        }
+        server {
+            server()
+            gameDirectory = file('run/neoforge/server')
+            programArgument '--nogui'
+            if (providers.gradleProperty('graphicsProbe').isPresent()) programArguments.addAll '--world', 'graphics-smoke77'
+            if (providers.gradleProperty('containerFocusProbe').isPresent()) programArguments.addAll '--world', 'container-focus-smoke76'
+            if (providers.gradleProperty('exchangeProbe').isPresent()) programArguments.addAll '--world', 'exchange-smoke75'
+            if (providers.gradleProperty('breakProbe').isPresent()) programArguments.addAll '--world', 'break-smoke74'
+            if (providers.gradleProperty('bookProbe').isPresent()) programArguments.addAll '--world', 'book-smoke56'
+            if (providers.gradleProperty('eldritchProbe').isPresent()) programArguments.addAll '--world', 'eldritch-smoke56'
+            if (providers.gradleProperty('worldgenProbe').isPresent()) programArguments.addAll '--world', providers.gradleProperty('worldgenProbe').get().startsWith('pech') ? 'pech-smoke54' : providers.gradleProperty('worldgenProbe').get().startsWith('decoration') ? 'decoration-smoke53' : providers.gradleProperty('worldgenProbe').get().startsWith('wisp') ? 'wisp-smoke52' : providers.gradleProperty('worldgenProbe').get().startsWith('cult') ? 'cult-smoke51' : providers.gradleProperty('worldgenProbe').get().startsWith('structures') ? 'structures-smoke50' : 'worldgen-smoke49'
+            if (providers.gradleProperty('thaumaturgyProbe').isPresent()) programArguments.addAll '--world', 'thaumaturgy-smoke'
+            if (providers.gradleProperty('infusionProbe').isPresent()) programArguments.addAll '--world', providers.gradleProperty('infusionProbe').get().startsWith('finish') ? 'infusion-smoke55' : 'infusion-smoke'
+            if (providers.gradleProperty('essentiaProbe').isPresent()) programArguments.addAll '--world', 'essentia-smoke'
+            if (providers.gradleProperty('alchemyProbe').isPresent()) programArguments.addAll '--world', 'alchemy-smoke'
+            if (providers.gradleProperty('theoryProbe').isPresent()) programArguments.addAll '--world', 'theory-smoke'
+            if (providers.gradleProperty('knowledgeProbe').isPresent()) programArguments.addAll '--world', 'knowledge-smoke'
+            if (providers.gradleProperty('arcaneRiftProbe').isPresent()) programArguments.addAll '--world', 'arcane-rifts-smoke'
+            if (providers.gradleProperty('m05Probe').isPresent()) programArguments.addAll '--world', 'm05-devices-smoke'
+            if (providers.gradleProperty('auraProbe').isPresent()) programArguments.addAll '--world', 'aura-step5-smoke'
             if (providers.gradleProperty('basicContentProbe').isPresent()) {
-                args '--world', providers.gradleProperty('basicContentProbe').get().with { it ? it : 'basic-content-smoke' }
+                programArguments.addAll '--world', providers.gradleProperty('basicContentProbe').get().with { it ? it : 'basic-content-smoke' }
             }
         }
     }
 }
 repositories {
-    minecraft.mavenizer(it)
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
     mavenCentral()
 }
 dependencies {
-    implementation minecraft.dependency('net.minecraftforge:forge:26.3-66.0.13')
-    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
+def modMetadata = [
+        modVersion: project.version.toString(),
+        neoForgeVersion: neoForgeVersion.get(),
+        minecraftVersion: minecraftVersion.get(),
+]
 processResources {
+    inputs.properties(modMetadata)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(modMetadata) }
     from('src/main/resources') { include 'assets/thaumcraft/textures/**' }
     from('src/main/resources') {
         include 'assets/thaumcraft/sounds/learn.ogg', 'assets/thaumcraft/sounds/spill.ogg'
@@ -167,7 +153,7 @@ tasks.register('checkModelResources', Exec) {
     def python = providers.gradleProperty('pythonExecutable').getOrElse(
             System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3')
     commandLine python, layout.projectDirectory.file('tools/verify_model_resources.py').asFile,
-            stagedMainResources.get().asFile
+            tasks.named('processResources').get().destinationDir
 }
 tasks.named('check') { dependsOn tasks.named('checkModelResources') }
 tasks.register('checkLootResources', Exec) {
@@ -177,7 +163,7 @@ tasks.register('checkLootResources', Exec) {
     def python = providers.gradleProperty('pythonExecutable').getOrElse(
             System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3')
     commandLine python, layout.projectDirectory.file('tools/verify_loot_resources.py').asFile,
-            stagedMainResources.get().asFile
+            tasks.named('processResources').get().destinationDir
 }
 tasks.named('check') { dependsOn tasks.named('checkLootResources') }
 tasks.register('checkWarpCodec') { dependsOn tasks.named('test') }
