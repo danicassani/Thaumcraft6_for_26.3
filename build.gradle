@@ -59,6 +59,16 @@ if (providers.gradleProperty('basicContentProbe').isPresent()) {
     sourceSets.main.java.srcDir('src/contentTest/java')
 }
 
+def probeProperties = [
+        'graphicsProbe', 'containerFocusProbe', 'exchangeProbe', 'breakProbe', 'worldgenProbe',
+        'thaumaturgyProbe', 'bookProbe', 'eldritchProbe', 'infusionProbe', 'essentiaProbe',
+        'alchemyProbe', 'theoryProbe', 'knowledgeProbe', 'arcaneRiftProbe', 'm05Probe',
+        'auraProbe', 'warpRestartProbe', 'basicContentProbe',
+]
+if (probeProperties.any { providers.gradleProperty(it).isPresent() }) {
+    sourceSets.main.java.srcDir('src/probeSupport/java')
+}
+
 neoForge {
     version = neoForgeVersion.get()
     accessTransformers.from(file('src/modern/resources/META-INF/accesstransformer.cfg'))

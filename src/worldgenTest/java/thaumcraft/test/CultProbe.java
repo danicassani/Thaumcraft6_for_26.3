@@ -68,7 +68,7 @@ public final class CultProbe {
    portalId=portal.getUUID();check(!portal.portalActive(),"Natural portal unexpectedly active without players");
    Thaumcraft.LOGGER.info("CULT_NATURAL_OK: shipped native 1/500 feature at {} after {} candidate chunks ({} seed positions), initially dormant",portal.blockPosition(),candidates,scan);
    if(mode().equals("cult-client")){actor=l.players().getFirst();actor.setGameMode(GameType.SURVIVAL);actor.getAbilities().invulnerable=true;actor.onUpdateAbilities();}
-   else{actor=new ServerPlayer(event.getServer(),l,new GameProfile(UUID.fromString("516438bf-8419-4458-835b-f9c4805caa51"),"CultProbe"),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(event.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),actor,net.minecraft.server.network.CommonListenerCookie.createInitial(actor.getGameProfile(),false));actor.setGameMode(GameType.SURVIVAL);l.addNewPlayer(actor);}
+   else{actor=new ServerPlayer(event.getServer(),l,new GameProfile(UUID.fromString("516438bf-8419-4458-835b-f9c4805caa51"),"CultProbe"),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(event.getServer(),new thaumcraft.test.ProbeConnection(),actor,net.minecraft.server.network.CommonListenerCookie.createInitial(actor.getGameProfile(),false));actor.setGameMode(GameType.SURVIVAL);l.addNewPlayer(actor);}
    if(mode().equals("cult-client")){
     net.minecraft.world.phys.Vec3 view=null;
     for(int dy:new int[]{1,3,5})for(int[] offset:new int[][]{{-6,8},{6,8},{8,-6},{-8,-6},{0,10},{10,0},{0,-10},{-10,0}}){
