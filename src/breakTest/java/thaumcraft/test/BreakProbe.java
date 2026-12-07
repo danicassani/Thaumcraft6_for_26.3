@@ -10,13 +10,12 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.aura.*;
 import thaumcraft.thaumaturgy.*;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class BreakProbe {
  public static final BlockPos P=new BlockPos(8,180,8), Q=P.above();
  static ServerPlayer player,other;static int ticks,stage;static long due;static ItemStack held;static BlockPos denied;static float balance;static int events;static boolean done;
@@ -29,11 +28,11 @@ public final class BreakProbe {
  static void refill(ServerLevel l){AuraManager.addVis(l,Q,1000);}
  static int drops(ServerLevel l,Item item){return l.getEntitiesOfClass(ItemEntity.class,new AABB(P).inflate(20)).stream().filter(e->e.getItem().is(item)).mapToInt(e->e.getItem().getCount()).sum();}
  static void clear(ServerLevel l){for(var e:l.getEntitiesOfClass(ItemEntity.class,new AABB(P).inflate(20)))e.discard();for(int x=-6;x<=6;x++)for(int y=0;y<=3;y++)for(int z=-6;z<=6;z++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}
- @SubscribeEvent public static void protection(net.minecraftforge.event.level.BlockEvent.BreakEvent e){if(!mode().isEmpty()&&e.getPos().equals(denied)){events++;e.setResult(net.minecraftforge.common.util.Result.DENY);}}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(done||!List.of("write","read").contains(mode())||++ticks<40)return;var l=e.server().overworld();long now=l.getGameTime();
+ @SubscribeEvent public static void protection(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(!mode().isEmpty()&&e.getPos().equals(denied)){events++;e.setCanceled(true);}}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(done||!List.of("write","read").contains(mode())||++ticks<40)return;var l=e.getServer().overworld();long now=l.getGameTime();
   if(player==null){l.setChunkForced(0,0,true);l.getChunkAt(P);player=player(l,"Break74");other=player(l,"Break74Other");held=new ItemStack(Items.STICK,17);player.setItemInHand(InteractionHand.MAIN_HAND,held);refill(l);if(mode().equals("read")){check(l.getBlockState(Q).is(Blocks.OBSIDIAN),"Pending work harvested during shutdown");due=now+100;stage=90;}else clear(l);}
   if(stage==90&&now>=due){check(l.getBlockState(Q).is(Blocks.OBSIDIAN),"Transient work resumed after restart");hit(player,Q,effect(5,0,false));due=now+18;stage=91;return;}
-  if(stage==91&&now>=due){check(l.isEmptyBlock(Q),"New cast after restart failed");done=true;thaumcraft.Thaumcraft.LOGGER.info("BREAK74_RESTART_OK: no replay of pending work, new cast succeeds");e.server().halt(false);return;}
+  if(stage==91&&now>=due){check(l.isEmptyBlock(Q),"New cast after restart failed");done=true;thaumcraft.Thaumcraft.LOGGER.info("BREAK74_RESTART_OK: no replay of pending work, new cast succeeds");e.getServer().halt(false);return;}
   if(stage==0){if(now%20!=2)return;l.setBlockAndUpdate(Q,Blocks.STONE.defaultBlockState());balance=vis(l);hit(player,Q,effect(1,0,false));check(l.getBlockState(Q).is(Blocks.STONE),"Rotura is still instantaneous");check(!FocusBreaking.start(player,Q,Direction.UP,effect(1,0,false),1,0),"Duplicate work accepted");due=now+14;stage=1;return;}
   if(stage==1&&now>=due){check(l.isEmptyBlock(Q)&&drops(l,Items.COBBLESTONE)==1,"Gradual stone harvest failed or duplicated");check(Math.abs(vis(l)-(balance-.25F))<.001,"Local vis not charged exactly once");check(player.getMainHandItem()==held&&held.getCount()==17,"Real held stack changed");l.setBlockAndUpdate(Q,Blocks.OBSIDIAN.defaultBlockState());hit(player,Q,effect(1,0,false));check(l.getBlockState(Q).is(Blocks.OBSIDIAN),"Hard block destroyed instantly");due=now+80;stage=2;return;}
   if(stage==2&&now>=due){check(l.isEmptyBlock(Q)&&drops(l,Items.OBSIDIAN)==1,"Hard block rejected by old hardness cutoff");thaumcraft.Thaumcraft.LOGGER.info("BREAK74_WORK_OK: stone progresses over ticks, original local cost once, duplicate prevention, obsidian mineable at power one");clear(l);stage=3;return;}
@@ -59,7 +58,7 @@ public final class BreakProbe {
   }
   if(stage==11&&now>=due){check(l.isEmptyBlock(Q)&&l.getBlockState(Q.west()).is(Blocks.STONE)&&l.getBlockState(Q.east()).is(Blocks.STONE),"Plan targets not staggered");due=now+10;stage=12;return;}
   if(stage==12&&now>=due){check(l.isEmptyBlock(Q.west())&&l.isEmptyBlock(Q.east())&&drops(l,Items.COBBLESTONE)==3,"Plan did not finish exactly three native harvests");player.setItemInHand(InteractionHand.MAIN_HAND,held);thaumcraft.Thaumcraft.LOGGER.info("BREAK74_PLAN_OK: native caster schedules three targets with original stagger, native loot once each");
-   clear(l);l.setBlockAndUpdate(Q,Blocks.OBSIDIAN.defaultBlockState());hit(player,Q,effect(1,0,false));check(l.getBlockState(Q).is(Blocks.OBSIDIAN),"Restart fixture not pending");done=true;thaumcraft.Thaumcraft.LOGGER.info("BREAK74_WRITE_OK: pending work is transient; saving block for cold restart");e.server().halt(false);
+   clear(l);l.setBlockAndUpdate(Q,Blocks.OBSIDIAN.defaultBlockState());hit(player,Q,effect(1,0,false));check(l.getBlockState(Q).is(Blocks.OBSIDIAN),"Restart fixture not pending");done=true;thaumcraft.Thaumcraft.LOGGER.info("BREAK74_WRITE_OK: pending work is transient; saving block for cold restart");e.getServer().halt(false);
   }
  }
 }

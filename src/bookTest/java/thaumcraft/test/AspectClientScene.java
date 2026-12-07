@@ -9,20 +9,19 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class AspectClientScene {
  static ServerPlayer actor;static int ticks;static ItemEntity drop;static boolean reported;
  public static volatile boolean ready;public static volatile String phase="";
  static final BlockPos P=new BlockPos(58008,180,8);
  static String request(){try{return Files.readString(Path.of("../work/aspect79-phase")).trim();}catch(Exception e){return "amber";}}
  static String id(String phase){return switch(phase){case "amber"->"thaumcraft:amber";case "amethyst"->"minecraft:amethyst_shard";case "copper"->"minecraft:raw_copper";default->"minecraft:allay_spawn_egg";};}
- @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("aspect-client")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(actor==null||++ticks<60)return;var l=actor.level();
-  if(!ready){e.server().tickRateManager().setFrozen(false);l.getChunkAt(P);for(int x=-4;x<=4;x++)for(int z=-2;z<=8;z++){l.setBlockAndUpdate(P.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());for(int y=0;y<4;y++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}ready=true;}
+ @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("aspect-client")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(actor==null||++ticks<60)return;var l=actor.level();
+  if(!ready){e.getServer().tickRateManager().setFrozen(false);l.getChunkAt(P);for(int x=-4;x<=4;x++)for(int z=-2;z<=8;z++){l.setBlockAndUpdate(P.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());for(int y=0;y<4;y++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}ready=true;}
   String next=request();if(!phase.equals(next)){
    phase=next;reported=false;if(drop!=null)drop.discard();actor.closeContainer();actor.stopUsingItem();actor.getInventory().clearContent();actor.setGameMode(GameType.SURVIVAL);actor.setHealth(actor.getMaxHealth());actor.getAbilities().invulnerable=true;actor.onUpdateAbilities();actor.setNoGravity(true);actor.setShiftKeyDown(false);
    actor.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(id(phase))),7));

@@ -13,13 +13,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.persistence.PlayerWarpStore;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class CheatSheetProbe {
  public static final BlockPos P=new BlockPos(69208,150,0);
  public static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}

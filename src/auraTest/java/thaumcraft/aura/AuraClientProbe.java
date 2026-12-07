@@ -1,18 +1,17 @@
 package thaumcraft.aura;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Thaumcraft.MODID, value = Dist.CLIENT)
 public final class AuraClientProbe {
     private static int samples;
     private static AuraNetwork.Snapshot previous;
     private AuraClientProbe() {}
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var client = Minecraft.getInstance(); var state = AuraNetwork.clientSnapshot();
         if (state == null || client.level == null || client.player == null || samples >= 3) return;
         if (!state.dimension().equals(client.level.dimension().identifier()) || state.chunk() != client.player.chunkPosition().pack()) throw new AssertionError("Stale client aura snapshot");

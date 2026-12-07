@@ -5,19 +5,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 import thaumcraft.theory.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class ResearchArtScene {
  public static final BlockPos P=new BlockPos(58008,180,8),TABLE=P.offset(0,0,3);
  static ServerPlayer actor;static int ticks;static boolean started,drawn,played,cancelled,recovered;
  public static volatile boolean ready;
- @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("research-art")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(actor==null||++ticks<60)return;var l=actor.level();
-  if(!ready){e.server().tickRateManager().setFrozen(false);e.server().clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);l.getChunkAt(P);
+ @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("research-art")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(actor==null||++ticks<60)return;var l=actor.level();
+  if(!ready){e.getServer().tickRateManager().setFrozen(false);e.getServer().clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);l.getChunkAt(P);
    for(int x=-4;x<=5;x++)for(int z=-3;z<=8;z++){l.setBlockAndUpdate(P.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());for(int y=0;y<4;y++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}
    for(var entity:l.getEntities(actor,new net.minecraft.world.phys.AABB(net.minecraft.world.phys.Vec3.atLowerCornerOf(P.offset(-6,-1,-5)),net.minecraft.world.phys.Vec3.atLowerCornerOf(P.offset(7,5,10))),v->v instanceof net.minecraft.world.entity.item.ItemEntity))entity.discard();
    l.setBlockAndUpdate(TABLE,TheoryContent.TABLE.get().defaultBlockState());l.setBlockAndUpdate(TABLE.east(2),thaumcraft.crafting.ArcaneContent.WORKBENCH.get().defaultBlockState());var t=(ResearchTableEntity)l.getBlockEntity(TABLE);t.inventory.setItem(1,new ItemStack(Items.PAPER,20));

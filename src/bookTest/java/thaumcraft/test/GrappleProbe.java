@@ -11,13 +11,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.thaumaturgy.*;
 import thaumcraft.research.*;
 import thaumcraft.api.items.RechargeHelper;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class GrappleProbe {
  static final BlockPos P=new BlockPos(64008,160,8);
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}

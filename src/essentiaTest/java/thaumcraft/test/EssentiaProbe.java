@@ -12,10 +12,9 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 import thaumcraft.essentia.*;
@@ -24,7 +23,7 @@ import thaumcraft.content.SimpleContent;
 import thaumcraft.aura.*;
 import thaumcraft.research.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class EssentiaProbe{
     static final BlockPos BASE=new BlockPos(8,205,8),SAVED=BASE.south(12),LIVE=BASE.south(20);
     static int waiting;static boolean running;
@@ -65,5 +64,5 @@ public final class EssentiaProbe{
     static void longLine(ServerLevel l){var b=BASE.north(12);var source=machine(l,b,AlchemyContent.ALEMBIC.get());source.insertEssence("aer",10,false);var tubes=new ArrayList<TubeEntity>();for(int x=1;x<=34;x++)tubes.add(tube(l,b.east(x),"tube",Direction.NORTH));var jar=machine(l,b.east(34).below(),AlchemyContent.JAR.get());for(int i=0;i<160;i++){for(var t:tubes)t.serverTick();if(i%5==0)EssentiaNetwork.pull(l,jar.getBlockPos(),jar,Direction.UP);}check(source.total()==10&&jar.total()==0&&tubes.getFirst().suction(Direction.WEST)==0,"Suction crossed its finite range");}
     static void conflict(ServerLevel l,ServerPlayer p){var b=BASE.south(6);var mid=tube(l,b,"tube",Direction.NORTH);var west=tube(l,b.west(),"tube",Direction.NORTH);var east=tube(l,b.east(),"tube",Direction.NORTH);label(p,machine(l,b.west().below(),AlchemyContent.JAR.get()),"aer");label(p,machine(l,b.east().below(),AlchemyContent.JAR.get()),"ignis");boolean vent=false;for(int i=0;i<30;i++){mid.serverTick();west.serverTick();east.serverTick();vent|=mid.vent()>0||west.vent()>0||east.vent()>0;}check(vent,"Conflicting equally strong aspects did not vent");}
     static void arcane(ServerLevel l,ServerPlayer p){var b=BASE.west(5);l.setBlockAndUpdate(b,ArcaneContent.WORKBENCH.get().defaultBlockState());var work=(ArcaneWorkbenchEntity)l.getBlockEntity(b);p.setPos(b.getX()+.5,b.getY(),b.getZ()+.5);ResearchService.grant(p,"TUBES");work.inventory.setItem(0,new ItemStack(EssentiaContent.TUBES.get("tube").get()));work.inventory.setItem(1,new ItemStack(Blocks.LEVER));AuraData.get(l).put(AuraCell.key(b.getX()>>4,b.getZ()>>4),new AuraCell(500,500,0));check(work.craft(p)&&work.inventory.getItem(15).is(EssentiaContent.TUBES.get("tube_valve").get().asItem())&&AuraManager.get(l,b).vis()==490,"Arcane valve recipe failed native cost/output");work.inventory.setItem(15,ItemStack.EMPTY);work.inventory.setItem(0,new ItemStack(EssentiaContent.TUBES.get("tube").get()));work.inventory.setItem(12,thaumcraft.crystals.CrystalContent.essence("terra",1));check(work.craft(p)&&work.inventory.getItem(15).is(EssentiaContent.TUBES.get("tube_restrict").get().asItem())&&work.inventory.getItem(12).isEmpty(),"Shared-grid restrictor did not select earth crystals");work.inventory.setItem(15,ItemStack.EMPTY);work.inventory.setItem(0,new ItemStack(EssentiaContent.TUBES.get("tube").get()));work.inventory.setItem(11,thaumcraft.crystals.CrystalContent.essence("aqua",1));check(work.craft(p)&&work.inventory.getItem(15).is(EssentiaContent.TUBES.get("tube_oneway").get().asItem())&&work.inventory.getItem(11).isEmpty(),"Shared-grid directional recipe did not select water crystals");var items=new ArrayList<ItemStack>();for(int i=0;i<9;i++)items.add(switch(i){case 0,2,6,8->new ItemStack(AlchemyContent.PHIAL.get());case 1->new ItemStack(EssentiaContent.TUBES.get("tube_valve").get());case 3,5->new ItemStack(EssentiaContent.TUBES.get("tube").get());case 4->new ItemStack(SimpleContent.ITEMS.get("plate_iron").get());default->new ItemStack(EssentiaContent.TUBES.get("tube_restrict").get());});var recipe=new EmptyPhialRecipe();check(recipe.matches(CraftingInput.of(3,3,items),l),"Buffer pattern failed");items.set(0,AlchemyContent.filled(AlchemyContent.PHIAL.get(),"aer",10));check(!recipe.matches(CraftingInput.of(3,3,items),l),"Buffer destroyed filled phial");}
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(!running||++waiting<160)return;var l=e.server().overworld();var jar=(AlchemyMachine)l.getBlockEntity(LIVE.east(2).below());var source=(AlchemyMachine)l.getBlockEntity(LIVE);var a=(TubeEntity)l.getBlockEntity(LIVE.east());var b=(TubeEntity)l.getBlockEntity(LIVE.east(2));check(jar.total()==20&&source.total()+a.total()+b.total()==0,"Native ticker line failed conservation: jar="+jar.total()+", source="+source.total()+", tubes="+(a.total()+b.total()));running=false;e.server().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("ESSENTIA_RUNTIME_OK: native tickers transferred all 20 units exactly; all deterministic rules passed");}
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(!running||++waiting<160)return;var l=e.getServer().overworld();var jar=(AlchemyMachine)l.getBlockEntity(LIVE.east(2).below());var source=(AlchemyMachine)l.getBlockEntity(LIVE);var a=(TubeEntity)l.getBlockEntity(LIVE.east());var b=(TubeEntity)l.getBlockEntity(LIVE.east(2));check(jar.total()==20&&source.total()+a.total()+b.total()==0,"Native ticker line failed conservation: jar="+jar.total()+", source="+source.total()+", tubes="+(a.total()+b.total()));running=false;e.getServer().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("ESSENTIA_RUNTIME_OK: native tickers transferred all 20 units exactly; all deterministic rules passed");}
 }

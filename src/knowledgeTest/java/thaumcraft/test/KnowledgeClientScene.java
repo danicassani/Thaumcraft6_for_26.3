@@ -5,18 +5,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.aura.*;
 import thaumcraft.research.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class KnowledgeClientScene {
     private static final Set<UUID> prepared=new HashSet<>(),scanned=new HashSet<>();
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent.Post event){
-        if(!System.getProperty("thaumcraft.knowledgeProbe","").equals("client")||!(event.player() instanceof ServerPlayer player))return;
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event){
+        if(!System.getProperty("thaumcraft.knowledgeProbe","").equals("client")||!(event.getEntity() instanceof ServerPlayer player))return;
         if(prepared.add(player.getUUID())){
             var level=player.level();var base=new BlockPos(8,205,8);
             for(int x=-3;x<=3;x++)for(int z=-2;z<=8;z++){level.setBlockAndUpdate(base.offset(x,-1,z),Blocks.STONE.defaultBlockState());for(int y=0;y<6;y++)level.setBlockAndUpdate(base.offset(x,y,z),Blocks.AIR.defaultBlockState());}

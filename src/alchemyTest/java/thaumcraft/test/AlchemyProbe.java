@@ -17,12 +17,11 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fluids.*;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.fluids.*;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 import thaumcraft.aura.*;
@@ -32,12 +31,12 @@ import thaumcraft.crystals.*;
 import thaumcraft.research.*;
 import thaumcraft.trees.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class AlchemyProbe {
     public static final BlockPos POS=new BlockPos(8,205,8);
     private static final java.util.List<AlumentumProjectile> THROWN=new java.util.ArrayList<>();
     private static final java.util.List<ItemEntity> SPAWNED=new java.util.ArrayList<>();
-    @SubscribeEvent public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e){if(System.getProperty("thaumcraft.alchemyProbe","").equals("write")){if(e.getEntity() instanceof ItemEntity item)SPAWNED.add(item);if(e.getEntity() instanceof AlumentumProjectile shot)THROWN.add(shot);}}
+    @SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){if(System.getProperty("thaumcraft.alchemyProbe","").equals("write")){if(e.getEntity() instanceof ItemEntity item)SPAWNED.add(item);if(e.getEntity() instanceof AlumentumProjectile shot)THROWN.add(shot);}}
     private static final UUID ID=UUID.fromString("fb504654-807d-410b-a845-06d325b85fc4");
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private static AlchemyMachine machine(ServerLevel level,BlockPos p,AlchemyBlock block){level.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(p,block.defaultBlockState());return (AlchemyMachine)level.getBlockEntity(p);}
@@ -62,16 +61,16 @@ public final class AlchemyProbe {
         var drops=SPAWNED;check(drops.stream().anyMatch(d->d.getItem().is(thaumcraft.content.LuminousContent.BLOCKS.get("nitor_yellow").get().asItem())&&d.getPersistentData().getBooleanOr("thaumcraft:alchemy_output",false)),"Crafted output is not protected from re-ingestion");
         c.process(CrystalContent.essence("terra",1),p);c.process(CrystalContent.essence("terra",1),p);check(c.process(new ItemStack(SimpleContent.ITEMS.get("nugget_quartz").get()),p)&&c.water.getFluidAmount()==900,"Vis crystal recipe failed");
         check(AspectResolver.item(level,new ItemStack(Items.CRAFTING_TABLE)).size()>0,"Crafting aspect inference failed");check(AspectResolver.item(level,new ItemStack(Items.BRICK)).size()>0,"Cooking aspect inference failed");
-        var cap=c.getCapability(ForgeCapabilities.FLUID_HANDLER,null).orElseThrow(IllegalStateException::new);int w=c.water.getFluidAmount();check(cap.fill(new FluidStack(net.minecraft.world.level.material.Fluids.LAVA,1000),IFluidHandler.FluidAction.EXECUTE)==0,"Crucible accepted lava as water");cap.drain(50,IFluidHandler.FluidAction.SIMULATE);check(c.water.getFluidAmount()==w,"Fluid simulation mutated tank");
+        var cap=c.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, c.getBlockPos(), null);int w=c.water.getFluidAmount();check(FluidProbeTransfers.fill(cap, new FluidStack(net.minecraft.world.level.material.Fluids.LAVA,1000), false)==0,"Crucible accepted lava as water");FluidProbeTransfers.drain(cap, 50, true);check(c.water.getFluidAmount()==w,"Fluid simulation mutated tank");
         var smelter=machine(level,POS.east(2),AlchemyContent.SMELTER.get());var alembic=machine(level,POS.east(2).above(),AlchemyContent.ALEMBIC.get());
-        var in=smelter.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.UP).orElseThrow(IllegalStateException::new);var fuel=smelter.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.NORTH).orElseThrow(IllegalStateException::new);check(in.insertItem(0,new ItemStack(Items.COAL,3),true).isEmpty()&&smelter.inventory.getItem(0).isEmpty(),"Item simulation changed inventory");in.insertItem(0,new ItemStack(Items.COAL,3),false);fuel.insertItem(1,new ItemStack(Items.COAL),false);check(!in.extractItem(0,1,false).isEmpty()==false,"Input automation extracted feedstock");
+        var in=smelter.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, smelter.getBlockPos(), Direction.UP);var fuel=smelter.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, smelter.getBlockPos(), Direction.NORTH);check(thaumcraft.transfer.ItemTransfers.insert(in, 0,new ItemStack(Items.COAL,3),true).isEmpty()&&smelter.inventory.getItem(0).isEmpty(),"Item simulation changed inventory");thaumcraft.transfer.ItemTransfers.insert(in, 0,new ItemStack(Items.COAL,3),false);thaumcraft.transfer.ItemTransfers.insert(fuel, 1,new ItemStack(Items.COAL),false);check(!thaumcraft.transfer.ItemTransfers.extract(in, 0,1,false).isEmpty()==false,"Input automation extracted feedstock");
         for(int i=0;i<160;i++)smelter.serverTick();check(smelter.inventory.getItem(0).isEmpty()&&smelter.burn()>0&&smelter.total()+alembic.total()>0,"Smelting did not use native fuel and distill");
         var jar=machine(level,POS.south(2),AlchemyContent.JAR.get());check(jar.insertEssence("aer",20,false),"Jar fill failed");var j=jar.snapshot();check(!jar.insertEssence("ignis",10,false)&&j.equals(jar.snapshot()),"Jar mixed aspects");
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(AlchemyContent.PHIAL.get()));check(jar.phial(p,InteractionHand.MAIN_HAND)==InteractionResult.SUCCESS&&AlchemyContent.amount(p.getMainHandItem())==10&&jar.total()==10,"Empty phial did not extract 10 units");check(jar.phial(p,InteractionHand.MAIN_HAND)==InteractionResult.SUCCESS&&AlchemyContent.amount(p.getMainHandItem())==0&&jar.total()==20,"Filled phial did not return 10 units");
         check(jar.insertEssence("aer",230,false)&&!jar.insertEssence("aer",1,false),"Jar capacity exceeded");var upgrade=new VoidJarRecipe();var ci=CraftingInput.of(1,1,List.of(jar.jarItem()));check(upgrade.matches(ci,level)&&AlchemyContent.amount(upgrade.assemble(ci))==250,"Void jar upgrade erased contents");var voidJar=machine(level,POS.south(3),AlchemyContent.VOID_JAR.get());voidJar.placeContents(upgrade.assemble(ci));check(voidJar.insertEssence("aer",10,false)&&voidJar.total()==250&&!voidJar.insertEssence("ignis",10,false),"Void jar overflow/mixing is wrong");
         var loot=Block.getDrops(jar.getBlockState(),level,jar.getBlockPos(),jar);check(loot.size()==1&&AlchemyContent.amount(loot.getFirst())==250,"Jar block loot lost contents");
         var phialRecipe=new PhialScribingRecipe();var dye=new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("minecraft:black_dye")));check(!phialRecipe.matches(CraftingInput.of(3,1,List.of(AlchemyContent.filled(AlchemyContent.PHIAL.get(),"aer",10),new ItemStack(Items.FEATHER),dye)),level),"Scribing recipe consumed a filled phial");
-        var bad=machine(level,POS.west(2),AlchemyContent.CRUCIBLE.get());var tag=bad.saveWithoutMetadata(level.registryAccess());tag.put("alchemy",StringTag.valueOf("future-format"));bad.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));check(!bad.supported()&&bad.water.fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER,1000),IFluidHandler.FluidAction.EXECUTE)==0&&bad.saveWithoutMetadata(level.registryAccess()).get("alchemy").equals(StringTag.valueOf("future-format")),"Unsupported data was overwritten");
+        var bad=machine(level,POS.west(2),AlchemyContent.CRUCIBLE.get());var tag=bad.saveWithoutMetadata(level.registryAccess());tag.put("alchemy",StringTag.valueOf("future-format"));bad.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));check(!bad.supported()&&bad.water.fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER,1000))==0&&bad.saveWithoutMetadata(level.registryAccess()).get("alchemy").equals(StringTag.valueOf("future-format")),"Unsupported data was overwritten");
         ResearchService.grant(p,"METALLURGY");for(int i=0;i<5;i++)check(c.process(CrystalContent.essence("instrumentum",1),p),"Could not dissolve tool aspect");check(c.process(new ItemStack(Items.IRON_INGOT),p)&&ResearchService.state(p).crafts().contains("thaumcraft:ingot_brass"),"Brass alchemy failed");
         for(int i=0;i<5;i++){c.process(CrystalContent.essence("praecantatio",1),p);c.process(CrystalContent.essence("terra",1),p);}check(c.process(new ItemStack(Items.IRON_INGOT),p)&&ResearchService.state(p).crafts().contains("thaumcraft:ingot_thaumium"),"Thaumium alchemy failed");
         var workPos=POS.east(4);level.setBlockAndUpdate(workPos,ArcaneContent.WORKBENCH.get().defaultBlockState());var work=(ArcaneWorkbenchEntity)level.getBlockEntity(workPos);work.inventory.setItem(0,jar.jarItem());work.inventory.setItem(14,CrystalContent.essence("perditio",1));ResearchService.grant(p,"WARDEDJARS");AuraData.get(level).put(AuraCell.key(0,0),new AuraCell(500,500,0));check(work.craft(p)&&work.inventory.getItem(15).is(AlchemyContent.VOID_JAR.get().asItem())&&AlchemyContent.amount(work.inventory.getItem(15))==250&&AuraManager.get(level,workPos).vis()==450,"Native arcane void jar upgrade lost essence or skipped costs");

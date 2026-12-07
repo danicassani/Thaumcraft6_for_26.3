@@ -1,5 +1,6 @@
 package thaumcraft.test;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -15,13 +16,12 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 import thaumcraft.aura.*;
@@ -33,7 +33,7 @@ import thaumcraft.research.*;
 import thaumcraft.theory.*;
 import thaumcraft.persistence.PlayerWarpStore;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class InfusionProbe{
     public static final BlockPos A=new BlockPos(8,207,8),B=new BlockPos(24,207,8),T=new BlockPos(8,205,24),J=T.east(2);
     static final UUID ID=UUID.fromString("e1024f82-cb04-4fa0-b476-6b5d1b559d12");static ServerPlayer owner;static int waiting;static String pending="";
@@ -60,7 +60,7 @@ public final class InfusionProbe{
         }
         KnowledgeStore.write(owner,KnowledgeState.EMPTY);ResearchService.grant(owner,"BASEINFUSION");ResearchService.grant(owner,"CRYSTALFARMER");ResearchService.grant(owner,"UNLOCKINFUSION");ResearchService.grant(owner,"THEORYRESEARCH");ResearchService.grant(owner,"UNLOCKGOLEMANCY");
         bookAndMatrix(l,owner);
-        var m=altar(l,B,owner);var center=(InfusionPedestal)l.getBlockEntity(B.below(2));var cap=center.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.UP).orElseThrow(IllegalStateException::new);check(cap.extractItem(0,1,true).is(CrystalContent.ESSENCE.get())&&center.item().is(CrystalContent.ESSENCE.get()),"Pedestal simulation consumed input");
+        var m=altar(l,B,owner);var center=(InfusionPedestal)l.getBlockEntity(B.below(2));var cap=center.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, center.getBlockPos(), Direction.UP);check(thaumcraft.transfer.ItemTransfers.extract(cap, 0,1,true).is(CrystalContent.ESSENCE.get())&&center.item().is(CrystalContent.ESSENCE.get()),"Pedestal simulation consumed input");
         check(m.start(owner)&&!m.start(owner)&&essence(l,B)==25,"Infusion start consumed costs or duplicated job");step(m,5);check(essence(l,B)==24&&AspectAmounts.total(m.job().remaining())==24,"Infusion did not drain exactly one unit");center.setItem(CrystalContent.essence("ignis",1));step(m,5);check(m.job()==null&&center.item().is(CrystalContent.ESSENCE.get())&&CrystalContent.aspect(center.item()).equals("ignis"),"Central tampering produced output");
         m=altar(l,B,owner);check(m.start(owner),"Cannot start valid infusion");step(m,300);check(m.job()==null&&((InfusionPedestal)l.getBlockEntity(B.below(2))).item().is(CrystalContent.BLOCKS.get("aer").get().asItem())&&essence(l,B)==0,"Infusion did not finish with exact costs");step(m,100);check(essence(l,B)==0,"Completed infusion drained again");
         brainRecipe(l,owner);var stable=altar(l,B,owner);stable.surroundings();float before=stable.replenish();var left=B.offset(-4,-2,2);var right=B.offset(4,-2,-2);l.setBlockAndUpdate(left,LuminousContent.BLOCKS.get("candle_white").get().defaultBlockState());l.setBlockAndUpdate(right,LuminousContent.BLOCKS.get("candle_white").get().defaultBlockState());stable.surroundings();check(stable.replenish()>before,"Symmetric candles did not stabilize");l.setBlockAndUpdate(right,Blocks.AIR.defaultBlockState());stable.surroundings();check(stable.replenish()<before,"Asymmetric candle was not penalized");
@@ -92,6 +92,6 @@ public final class InfusionProbe{
         fresh(table,p,List.of());card=TheoryCards.generate(TheoryCards.Kind.INFUSE,p,table.session(),123456789012345L,false);table.session().choices=List.of(card);table.setChanged();
     }
     static int orbXp(net.minecraft.world.entity.ExperienceOrb orb){var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,orb.registryAccess());orb.saveWithoutId(out);return orb.getValue()*out.buildResult().getIntOr("Count",1);}
-    static void loot(ServerLevel l,ServerPlayer p){boolean found=false;for(int i=0;i<128&&!found;i++){var drops=Block.getDrops(BasicContent.ORE_AMBER.get().defaultBlockState(),l,A.below(4),null,p,new ItemStack(Items.DIAMOND_PICKAXE));found=drops.stream().anyMatch(s->s.is(CuriosityContent.CURIO.get())&&CuriosityContent.variant(s).equals("preserved"));}check(found,"Amber loot never produced preserved curiosity");var zombie=new net.minecraft.world.entity.monster.zombie.Zombie(l);var drops=new ArrayList<ItemEntity>();for(int i=0;i<100&&drops.isEmpty();i++){zombie.getRandom().setSeed(i);LivingDropsEvent.BUS.post(new LivingDropsEvent(zombie,l.damageSources().playerAttack(p),drops,true));}check(drops.stream().anyMatch(d->d.getItem().is(CuriosityContent.BRAIN.get())),"Zombie Forge loot did not produce brain");}
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(pending.isEmpty()||++waiting<250)return;var l=e.server().overworld();var pos=pending.equals("read")?A:B;var matrix=(InfusionMatrix)l.getBlockEntity(pos);check(matrix.job()==null&&((InfusionPedestal)l.getBlockEntity(pos.below(2))).item().is(CrystalContent.BLOCKS.get("aer").get().asItem())&&essence(l,pos)==0,"Native infusion tickers/restart failed conservation");if(pending.equals("write")){AdvancedInfusionChecks.run(l,owner);var m=altar(l,A,owner);check(m.start(owner),"Cannot prepare saved infusion");step(m,5);check(AspectAmounts.total(m.job().remaining())==24,"Saved infusion not mid-progress");e.server().getPlayerList().getPlayerIo().save(owner);e.server().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("INFUSION_RUNTIME_OK: all rules and native tickers passed; saved mid-infusion with 24 essence remaining, brain XP and seeded theory choice");}else{e.server().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("INFUSION_RESTART_OK: mid-infusion resumed and completed exactly once; brain XP, theory seed and player warp persisted");}pending="";}
+    static void loot(ServerLevel l,ServerPlayer p){boolean found=false;for(int i=0;i<128&&!found;i++){var drops=Block.getDrops(BasicContent.ORE_AMBER.get().defaultBlockState(),l,A.below(4),null,p,new ItemStack(Items.DIAMOND_PICKAXE));found=drops.stream().anyMatch(s->s.is(CuriosityContent.CURIO.get())&&CuriosityContent.variant(s).equals("preserved"));}check(found,"Amber loot never produced preserved curiosity");var zombie=new net.minecraft.world.entity.monster.zombie.Zombie(l);var drops=new ArrayList<ItemEntity>();for(int i=0;i<100&&drops.isEmpty();i++){zombie.getRandom().setSeed(i);NeoForge.EVENT_BUS.post(new LivingDropsEvent(zombie,l.damageSources().playerAttack(p),drops,true));}check(drops.stream().anyMatch(d->d.getItem().is(CuriosityContent.BRAIN.get())),"Zombie Forge loot did not produce brain");}
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(pending.isEmpty()||++waiting<250)return;var l=e.getServer().overworld();var pos=pending.equals("read")?A:B;var matrix=(InfusionMatrix)l.getBlockEntity(pos);check(matrix.job()==null&&((InfusionPedestal)l.getBlockEntity(pos.below(2))).item().is(CrystalContent.BLOCKS.get("aer").get().asItem())&&essence(l,pos)==0,"Native infusion tickers/restart failed conservation");if(pending.equals("write")){AdvancedInfusionChecks.run(l,owner);var m=altar(l,A,owner);check(m.start(owner),"Cannot prepare saved infusion");step(m,5);check(AspectAmounts.total(m.job().remaining())==24,"Saved infusion not mid-progress");e.getServer().getPlayerList().getPlayerIo().save(owner);e.getServer().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("INFUSION_RUNTIME_OK: all rules and native tickers passed; saved mid-infusion with 24 essence remaining, brain XP and seeded theory choice");}else{e.getServer().tickRateManager().setFrozen(true);Thaumcraft.LOGGER.info("INFUSION_RESTART_OK: mid-infusion resumed and completed exactly once; brain XP, theory seed and player warp persisted");}pending="";}
 }

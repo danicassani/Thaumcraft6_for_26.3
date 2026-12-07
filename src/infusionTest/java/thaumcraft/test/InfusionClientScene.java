@@ -4,19 +4,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crystals.*;
 import thaumcraft.infusion.*;
 import thaumcraft.research.*;
 import thaumcraft.theory.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class InfusionClientScene{
     public static final BlockPos M=new BlockPos(8,207,11),T=M.south(6).below(2);
     static final Set<UUID> ready=new HashSet<>(),started=new HashSet<>(),finished=new HashSet<>(),played=new HashSet<>();static int expected;
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent.Post e){if(!System.getProperty("thaumcraft.infusionProbe","").equals("client")||!(e.player() instanceof ServerPlayer p)||p.tickCount<60)return;var l=p.level();
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e){if(!System.getProperty("thaumcraft.infusionProbe","").equals("client")||!(e.getEntity() instanceof ServerPlayer p)||p.tickCount<60)return;var l=p.level();
         if(ready.add(p.getUUID())){
             l.getServer().tickRateManager().setFrozen(false);l.dimensionType().defaultClock().ifPresent(c->l.getServer().clockManager().setTotalTicks(c,6000));for(var k:List.of("INFUSION","CRYSTALFARMER","UNLOCKINFUSION","THEORYRESEARCH","UNLOCKGOLEMANCY"))ResearchService.grant(p,k);InfusionProbe.altar(l,M,p);p.getInventory().clearContent();p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,ItemStack.EMPTY);p.teleportTo(l,8.5,205,7.5,Set.of(),0,-13.4F,true);Thaumcraft.LOGGER.info("INFUSION_CLIENT_SCENE_READY: empty-hand native right click on assembled matrix starts crystal infusion");
         }

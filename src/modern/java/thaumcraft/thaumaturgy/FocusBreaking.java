@@ -1,12 +1,12 @@
 package thaumcraft.thaumaturgy;
 
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import thaumcraft.aura.AuraManager;
 
 /** Server-only, transient work. Never loads terrain or repeats a harvest after restart. */
@@ -34,10 +34,10 @@ public final class FocusBreaking {
     }
     private FocusBreaking() {}
     public static void register() {
-        TickEvent.LevelTickEvent.Post.BUS.addListener(e->{if(e.level() instanceof ServerLevel l&&l.tickRateManager().runsNormally())tick(l);});
-        PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(e->{if(e.getEntity() instanceof ServerPlayer p)cancel(p);});
-        LevelEvent.Unload.BUS.addListener(e->{if(e.getLevel() instanceof ServerLevel l){var jobs=LEVELS.remove(l);if(jobs!=null)jobs.values().forEach(j->clear(l,j));}});
-        net.minecraftforge.event.server.ServerStoppedEvent.BUS.addListener(e->LEVELS.clear());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, e->{if(e.getLevel() instanceof ServerLevel l&&l.tickRateManager().runsNormally())tick(l);});
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e->{if(e.getEntity() instanceof ServerPlayer p)cancel(p);});
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, e->{if(e.getLevel() instanceof ServerLevel l){var jobs=LEVELS.remove(l);if(jobs!=null)jobs.values().forEach(j->clear(l,j));}});
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e->LEVELS.clear());
     }
     private static boolean eligible(ServerPlayer p,ServerLevel l,BlockPos pos,Direction face,BlockState source,net.minecraft.world.level.block.entity.BlockEntity entity) {
         return p.level()==l&&p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&!l.isOutsideBuildHeight(pos)

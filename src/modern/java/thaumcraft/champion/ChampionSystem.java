@@ -1,5 +1,6 @@
 package thaumcraft.champion;
 
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -34,14 +35,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.Thaumcraft;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.content.SimpleContent;
@@ -78,20 +79,20 @@ public final class ChampionSystem {
             DeferredRegister.create(Registries.ATTRIBUTE, Thaumcraft.MODID);
 
     /** Synced, ranged like the original {@code tc.mobmod}: -2 unprocessed, -1 normal, 0..13 champion. */
-    public static final RegistryObject<Attribute> CHAMPION_MOD = ATTRIBUTES.register("champion_mod",
+    public static final DeferredHolder<Attribute, Attribute> CHAMPION_MOD = ATTRIBUTES.register("champion_mod",
             () -> new RangedAttribute("attribute.name.thaumcraft.champion_mod", -2.0D, -2.0D, 100.0D).setSyncable(true));
 
-    public static void register(BusGroup modBus) {
+    public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
-        EntityAttributeModificationEvent.BUS.addListener(ChampionSystem::addToMobs);
-        EntityJoinLevelEvent.BUS.addListener(ChampionSystem::onJoin);
-        LivingDamageEvent.BUS.addListener(ChampionSystem::onDamage);
-        LivingEvent.LivingTickEvent.BUS.addListener(ChampionSystem::onLivingTick);
-        LivingDropsEvent.BUS.addListener(ChampionSystem::onDrops);
+        modBus.addListener(EntityAttributeModificationEvent.class, ChampionSystem::addToMobs);
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, ChampionSystem::onJoin);
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Pre.class, ChampionSystem::onDamage);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, ChampionSystem::onLivingTick);
+        NeoForge.EVENT_BUS.addListener(LivingDropsEvent.class, ChampionSystem::onDrops);
     }
 
     private static Holder<Attribute> attribute() {
-        return CHAMPION_MOD.getHolder().orElseThrow();
+        return CHAMPION_MOD;
     }
 
     private static void addToMobs(EntityAttributeModificationEvent event) {
@@ -218,7 +219,7 @@ public final class ChampionSystem {
         var old=cap.getModifier(WARD_CAP);if(old!=null&&old.amount()==limit)return;
         cap.removeModifier(WARD_CAP);cap.addPermanentModifier(new AttributeModifier(WARD_CAP,limit,AttributeModifier.Operation.ADD_VALUE));
     }
-    private static void onLivingTick(LivingEvent.LivingTickEvent event) {
+    private static void onLivingTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Mob mob)) return;
         if (!(mob.level() instanceof ServerLevel)) return;
         int type = championType(mob);
@@ -237,9 +238,9 @@ public final class ChampionSystem {
         }
     }
 
-    private static void onDamage(LivingDamageEvent event) {
+    private static void onDamage(LivingDamageEvent.Pre event) {
         if (!(event.getEntity().level() instanceof ServerLevel level)) return;
-        if (event.getAmount() <= 0.0F) return;
+        if (event.getNewDamage() <= 0.0F) return;
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
         LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
@@ -253,7 +254,7 @@ public final class ChampionSystem {
                 target.playSound(SoundEvents.THORNS_HIT, 0.5F, 1.0F);
             } else if (type == 2 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
                 // Armored: 19/25 of the original damage.
-                event.setAmount(event.getAmount() * 19.0F / 25.0F);
+                event.setNewDamage(event.getNewDamage() * 19.0F / 25.0F);
             } else if (type == 12 && target.getRandom().nextFloat() < 0.4F) {
                 // Infested: spawn a taint crawler at the champion's centre.
                 TaintedMob crawler = new TaintedMob(TaintContent.MOBS.get(TaintedMob.Kind.CRAWLER).get(), level, TaintedMob.Kind.CRAWLER);
@@ -280,7 +281,7 @@ public final class ChampionSystem {
         } else if (type == 10 && attacker.getRandom().nextFloat() < 0.4F) {
             target.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
         } else if (type == 11) {
-            attacker.heal(Math.max(2.0F, event.getAmount() / 2.0F));
+            attacker.heal(Math.max(2.0F, event.getNewDamage() / 2.0F));
         }
     }
 

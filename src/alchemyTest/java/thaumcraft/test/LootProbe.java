@@ -14,16 +14,15 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.loot.*;
 import net.minecraft.world.level.storage.loot.parameters.*;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crystals.CrystalContent;
 import thaumcraft.infusion.CuriosityContent;
 import thaumcraft.golems.*;
 import thaumcraft.taint.TaintContent;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class LootProbe {
     public static final BlockPos P=new BlockPos(3888,205,8);
     public static volatile boolean ready;
@@ -108,10 +107,10 @@ public final class LootProbe {
         Thaumcraft.LOGGER.info("LOOT_ENTITIES_OK: variable 1..3 vitium drops, player-only rare rites curiosity ({} /2048), count and component modifiers applied",curios);
         return saved;
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!mode().startsWith("loot-") || done || ++ticks<80) return;
-        var level=event.server().overworld();
-        if (mode().equals("loot-client") && event.server().getPlayerList().getPlayers().isEmpty()) return;
+        var level=event.getServer().overworld();
+        if (mode().equals("loot-client") && event.getServer().getPlayerList().getPlayers().isEmpty()) return;
         done=true;
         if (mode().equals("loot-read")) {
             level.getChunk(P);
@@ -120,17 +119,17 @@ public final class LootProbe {
             check("vitium".equals(chest.getItem(1).get(CrystalContent.ASPECT.get())) && chest.getItem(6).getCount()==3,"Restart lost crystal components/count");
             check("rites".equals(chest.getItem(7).get(CuriosityContent.VARIANT.get())),"Restart lost curiosity variant");
             Thaumcraft.LOGGER.info("LOOT_RESTART_OK: native saved drops retained crystal/curiosity components and counts in second JVM");
-            event.server().halt(false);return;
+            event.getServer().halt(false);return;
         }
-        var actor=mode().equals("loot-client") ? event.server().getPlayerList().getPlayers().getFirst() :
-            new ServerPlayer(event.server(),level,new GameProfile(UUID.fromString("75968476-5ac1-450d-bf7b-f15a9547dc07"),"LootProbe"),ClientInformation.createDefault());
+        var actor=mode().equals("loot-client") ? event.getServer().getPlayerList().getPlayers().getFirst() :
+            new ServerPlayer(event.getServer(),level,new GameProfile(UUID.fromString("75968476-5ac1-450d-bf7b-f15a9547dc07"),"LootProbe"),ClientInformation.createDefault());
         var drops=tests(level,actor);
         for (var pos:BlockPos.betweenClosed(P.offset(-6,-1,-4),P.offset(6,4,8)))
             level.setBlockAndUpdate(pos,pos.getY()==P.getY()-1?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(P,Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,Direction.SOUTH));
         var chest=(ChestBlockEntity)level.getBlockEntity(P);
         for (int i=0;i<drops.size();i++) chest.setItem(i,drops.get(i));
-        if (!mode().equals("loot-client")) { event.server().halt(false);return; }
+        if (!mode().equals("loot-client")) { event.getServer().halt(false);return; }
         actor.setGameMode(net.minecraft.world.level.GameType.CREATIVE);actor.getInventory().clearContent();
         actor.teleportTo(level,P.getX()+.5,P.getY(),P.getZ()+3.5,Set.of(),180,26,true);
         level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),6000);

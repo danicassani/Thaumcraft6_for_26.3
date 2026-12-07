@@ -1,16 +1,15 @@
 package thaumcraft.test;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
 import thaumcraft.client.*;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class AtlasClientProof {
  static boolean initial,icons,pages,category,zoom,pan,recipe,turned;static int chaptersSeen;static double[] anchor;static int sum;
  static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("atlas-client")||!AtlasClientScene.ready)return;var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof ResearchScreen s)||!s.getMenu().validData())return;var m=s.getMenu();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("atlas-client")||!AtlasClientScene.ready)return;var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof ResearchScreen s)||!s.getMenu().validData())return;var m=s.getMenu();
   if(!icons){for(var t:ResearchAtlas.TOPICS.values())for(var icon:t.icons()){if(icon.has("texture"))check(mc.getResourceManager().getResource(net.minecraft.resources.Identifier.parse(icon.get("texture").getAsString())).isPresent(),"Missing original topic texture "+t.key());else check(!BookRecipes.stack(icon).isEmpty(),"Missing translated item icon "+t.key()+" "+icon);}icons=true;thaumcraft.Thaumcraft.LOGGER.info("BOOK69_ICONS_OK: all 148 original topics have usable native texture or item icons");}
   if(!initial&&s.mapView()&&!AtlasClientScene.expanded&&s.visibleTopics()>0){int chapters=0;for(int c=0;c<7;c++)if(m.categoryUnlocked(c))chapters++;var opening=java.util.Set.of("FIRSTSTEPS","UNLOCKALCHEMY","UNLOCKAUROMANCY","UNLOCKINFUSION","UNLOCKARTIFICE","UNLOCKGOLEMANCY");
    check(chapters==1&&s.visibleTopics()==opening.size()&&!m.ready(),"Initial atlas has incorrect topics, chapters or an active stage");

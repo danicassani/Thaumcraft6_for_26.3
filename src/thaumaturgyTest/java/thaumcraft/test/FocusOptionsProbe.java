@@ -7,17 +7,16 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.thaumaturgy.*;
 import thaumcraft.aura.*;
 import thaumcraft.crystals.*;
 import static thaumcraft.test.ThaumaturgyProbe.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class FocusOptionsProbe {
     public static final BlockPos Q=new BlockPos(96,205,8);
     public static final UUID OWNER=UUID.fromString("9409bdc0-99b5-4995-bea4-b5c755a70101");
@@ -38,9 +37,9 @@ public final class FocusOptionsProbe {
         check(f.start(p)&&p.experienceLevel==40-graph().levels(),"Advanced settings focus payment failed");check(!f.edit(p,18),"Pending projectile settings editable");
     }
     @SubscribeEvent public static void start(ServerStartedEvent e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(!mode.equals("options-write")&&!mode.equals("options-read"))return;var l=e.getServer().overworld();l.setChunkForced(6,0,true);owner=new ServerPlayer(e.getServer(),l,new GameProfile(OWNER,"OptionsProbe"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};owner.setPos(Vec3.atCenterOf(Q.east(2)));if(mode.equals("options-write")){l.setBlockAndUpdate(Q,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(Q,ThaumaturgyContent.TABLE.get().defaultBlockState());}table=(FocalEntity)l.getBlockEntity(Q);check(table!=null,"Options table missing");}
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(done||(!mode.equals("options-write")&&!mode.equals("options-read"))||++ticks<40)return;var l=e.server().overworld();
-        if(mode.equals("options-read")){if(ticks==40){check(table.working()&&table.draft.equals(graph())&&table.remaining()<table.total(),"Paid advanced draft failed to resume");var caster=table.inventory.getItem(9);check(caster.get(ThaumaturgyContent.PLAN_SELECTION.get()).equals(new PlanControls.Selection(1,2,3,2)),"Caster Plan selection not persisted");var shots=l.getEntitiesOfClass(FocusProjectile.class,new AABB(Q).inflate(12));check(shots.stream().anyMatch(s->graph().path(0).equals(s.program())&&s.expires()>l.getGameTime()),"Projectile settings/deadline missing after restart");for(var s:shots)s.discard();}if(table.working())return;check(graph().equals(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get())),"Advanced output differs after restart");done=true;Thaumcraft.LOGGER.info("FOCUS_OPTIONS_RESTART_OK: exact paid graph, harvest/projectile branches, caster dimensions and in-flight projectile deadline persisted");e.server().halt(false);return;}
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(done||(!mode.equals("options-write")&&!mode.equals("options-read"))||++ticks<40)return;var l=e.getServer().overworld();
+        if(mode.equals("options-read")){if(ticks==40){check(table.working()&&table.draft.equals(graph())&&table.remaining()<table.total(),"Paid advanced draft failed to resume");var caster=table.inventory.getItem(9);check(caster.get(ThaumaturgyContent.PLAN_SELECTION.get()).equals(new PlanControls.Selection(1,2,3,2)),"Caster Plan selection not persisted");var shots=l.getEntitiesOfClass(FocusProjectile.class,new AABB(Q).inflate(12));check(shots.stream().anyMatch(s->graph().path(0).equals(s.program())&&s.expires()>l.getGameTime()),"Projectile settings/deadline missing after restart");for(var s:shots)s.discard();}if(table.working())return;check(graph().equals(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get())),"Advanced output differs after restart");done=true;Thaumcraft.LOGGER.info("FOCUS_OPTIONS_RESTART_OK: exact paid graph, harvest/projectile branches, caster dimensions and in-flight projectile deadline persisted");e.getServer().halt(false);return;}
         if(!prepared){costs(owner,table);var caster=item("caster_basic");caster.set(ThaumaturgyContent.PLAN_SELECTION.get(),new PlanControls.Selection(1,2,3,2));table.inventory.setItem(9,caster);for(var s:l.getEntitiesOfClass(FocusProjectile.class,new AABB(Q).inflate(12)))s.discard();var shot=new FocusProjectile(ThaumaturgyContent.PROJECTILE.get(),l);shot.setOwner(owner);shot.setPos(Vec3.atCenterOf(Q.above(3)));var focus=item("focus_3");focus.set(ThaumaturgyContent.PROGRAM.get(),graph().path(0));shot.setItem(focus);l.addFreshEntity(shot);prepared=true;return;}
-        if(table.remaining()==table.total())return;done=true;Thaumcraft.LOGGER.info("FOCUS_OPTIONS_WRITE_OK: reserved graph costs and persisted projectile and caster selection");e.server().halt(false);
+        if(table.remaining()==table.total())return;done=true;Thaumcraft.LOGGER.info("FOCUS_OPTIONS_WRITE_OK: reserved graph costs and persisted projectile and caster selection");e.getServer().halt(false);
     }
 }

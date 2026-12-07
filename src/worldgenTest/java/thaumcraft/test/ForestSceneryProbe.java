@@ -8,15 +8,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.worldgen.MagicalForest;
 
 /** Opt-in checks of real new terrain; never included in the release JAR. */
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class ForestSceneryProbe {
     static int ticks;static boolean done;
     public static volatile boolean ready;
@@ -67,12 +66,12 @@ public final class ForestSceneryProbe {
         check(mushroom!=null,"No scenery sample");save();
         Thaumcraft.LOGGER.info("DECORATION_NATURAL_OK: untouched new terrain, {} surface rock blocks, {} red caps, {} brown caps, {} stems; samples {} and {}",rocks.size(),red,brown,stems,mushroom,rock);
     }
-    @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event){
+    @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event){
         if(mode().equals("decoration-client")){event.getEntity().setHealth(event.getEntity().getMaxHealth());if(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)p.setGameMode(GameType.CREATIVE);}
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event){
         if(!mode().startsWith("decoration")||done||++ticks<100)return;
-        var l=event.server().overworld();if(mode().equals("decoration-client")&&l.players().isEmpty())return;
+        var l=event.getServer().overworld();if(mode().equals("decoration-client")&&l.players().isEmpty())return;
         done=true;
         if(mode().equals("decoration-read")){read(l);Thaumcraft.LOGGER.info("DECORATION_RESTART_OK: natural mushrooms, mossy rock and biome survive cold restart");}
         else natural(l);
@@ -84,6 +83,6 @@ public final class ForestSceneryProbe {
             player.teleportTo(l,view.x,view.y,view.z,Set.of(),yaw,pitch,true);player.getAbilities().flying=true;player.onUpdateAbilities();player.setNoGravity(true);
             l.getServer().clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);ready=true;
             Thaumcraft.LOGGER.info("DECORATION_CLIENT_READY: natural scenery {} and {}",mushroom,rock);
-        }else event.server().halt(false);
+        }else event.getServer().halt(false);
     }
 }

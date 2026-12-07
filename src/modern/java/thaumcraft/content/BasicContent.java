@@ -16,38 +16,38 @@ import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.Registrar;
 import thaumcraft.Thaumcraft;
 
 /** First content slice. Legacy metadata materials receive separate stable item IDs. */
 public final class BasicContent {
     private static final List<java.util.function.Supplier<ItemStack>> DISPLAY_STACKS = new ArrayList<>();
-    private static final List<RegistryObject<? extends Item>> DISPLAY_ITEMS = new ArrayList<>();
+    private static final List<DeferredHolder<Item, ? extends Item>> DISPLAY_ITEMS = new ArrayList<>();
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Thaumcraft.MODID);
 
-    public static final RegistryObject<Item> AMBER = material("amber");
-    public static final RegistryObject<Item> QUICKSILVER = material("quicksilver");
-    public static final RegistryObject<Item> INGOT_THAUMIUM = material("ingot_thaumium");
-    public static final RegistryObject<Item> INGOT_VOID = material("ingot_void");
-    public static final RegistryObject<Item> INGOT_BRASS = material("ingot_brass");
-    public static final RegistryObject<Item> NUGGET_THAUMIUM = material("nugget_thaumium");
-    public static final RegistryObject<Item> NUGGET_VOID = material("nugget_void");
-    public static final RegistryObject<Item> NUGGET_BRASS = material("nugget_brass");
-    public static final RegistryObject<Item> NUGGET_QUICKSILVER = material("nugget_quicksilver");
+    public static final DeferredHolder<Item, ? extends Item> AMBER = material("amber");
+    public static final DeferredHolder<Item, ? extends Item> QUICKSILVER = material("quicksilver");
+    public static final DeferredHolder<Item, ? extends Item> INGOT_THAUMIUM = material("ingot_thaumium");
+    public static final DeferredHolder<Item, ? extends Item> INGOT_VOID = material("ingot_void");
+    public static final DeferredHolder<Item, ? extends Item> INGOT_BRASS = material("ingot_brass");
+    public static final DeferredHolder<Item, ? extends Item> NUGGET_THAUMIUM = material("nugget_thaumium");
+    public static final DeferredHolder<Item, ? extends Item> NUGGET_VOID = material("nugget_void");
+    public static final DeferredHolder<Item, ? extends Item> NUGGET_BRASS = material("nugget_brass");
+    public static final DeferredHolder<Item, ? extends Item> NUGGET_QUICKSILVER = material("nugget_quicksilver");
 
-    public static final RegistryObject<Block> ORE_AMBER = block("ore_amber", 1.5F, false, true);
-    public static final RegistryObject<Block> ORE_CINNABAR = block("ore_cinnabar", 2.0F, false, false);
-    public static final RegistryObject<Block> ORE_QUARTZ = block("ore_quartz", 3.0F, false, true);
-    public static final RegistryObject<Block> METAL_THAUMIUM = block("metal_thaumium", 4.0F, true, false);
-    public static final RegistryObject<Block> METAL_VOID = block("metal_void", 4.0F, true, false);
-    public static final RegistryObject<Block> METAL_BRASS = block("metal_brass", 4.0F, true, false);
-    public static final RegistryObject<Block> AMBER_BLOCK = block("amber_block", 0.5F, false, false);
-    public static final RegistryObject<Block> AMBER_BRICK = block("amber_brick", 0.5F, false, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> ORE_AMBER = block("ore_amber", 1.5F, false, true);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> ORE_CINNABAR = block("ore_cinnabar", 2.0F, false, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> ORE_QUARTZ = block("ore_quartz", 3.0F, false, true);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> METAL_THAUMIUM = block("metal_thaumium", 4.0F, true, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> METAL_VOID = block("metal_void", 4.0F, true, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> METAL_BRASS = block("metal_brass", 4.0F, true, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> AMBER_BLOCK = block("amber_block", 0.5F, false, false);
+    public static final DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> AMBER_BRICK = block("amber_brick", 0.5F, false, false);
 
-    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("thaumcraft", () ->
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("thaumcraft", () ->
         CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.thaumcraft"))
             .icon(() -> new ItemStack(AMBER.get()))
@@ -56,7 +56,7 @@ public final class BasicContent {
 
     private BasicContent() {}
 
-    public static void register(BusGroup bus) {
+    public static void register(IEventBus bus) {
         SimpleContent.register(bus);
         LuminousContent.register();
         AuraContent.register();
@@ -93,19 +93,19 @@ public final class BasicContent {
 
     public static void displayStack(java.util.function.Supplier<ItemStack> stack) { DISPLAY_STACKS.add(stack); }
 
-    public static void display(RegistryObject<? extends Item> item) { DISPLAY_ITEMS.add(item); }
+    public static void display(DeferredHolder<Item, ? extends Item> item) { DISPLAY_ITEMS.add(item); }
 
     private static Identifier id(String name) {
         return Identifier.fromNamespaceAndPath(Thaumcraft.MODID, name);
     }
 
-    private static RegistryObject<Item> material(String name) {
+    private static DeferredHolder<Item, ? extends Item> material(String name) {
         var item = Registrar.ITEMS.register(name, () -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name)))));
         DISPLAY_ITEMS.add(item);
         return item;
     }
 
-    private static RegistryObject<Block> block(String name, float hardness, boolean metal, boolean experience) {
+    private static DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> block(String name, float hardness, boolean metal, boolean experience) {
         var block = Registrar.BLOCKS.register(name, () -> {
             var properties = BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id(name)))

@@ -7,25 +7,25 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.content.SimpleContent;
 
 public final class CrucibleEffects {
     private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES =
         DeferredRegister.create(Registries.PARTICLE_TYPE, "thaumcraft");
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, "thaumcraft");
-    public static final RegistryObject<SimpleParticleType> FLUX_SMOKE =
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> FLUX_SMOKE =
         PARTICLES.register("crucible_flux", () -> new SimpleParticleType(false));
-    public static final RegistryObject<SimpleParticleType> FROTH =
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> FROTH =
         PARTICLES.register("crucible_froth", () -> new SimpleParticleType(false));
-    private static final RegistryObject<SoundEvent> SPILL =
+    private static final DeferredHolder<SoundEvent, SoundEvent> SPILL =
         SOUNDS.register("spill", () -> SoundEvent.createVariableRangeEvent(SimpleContent.id("spill")));
 
     private CrucibleEffects() {}
 
-    static void register(BusGroup bus) {
+    static void register(IEventBus bus) {
         PARTICLES.register(bus);
         SOUNDS.register(bus);
     }

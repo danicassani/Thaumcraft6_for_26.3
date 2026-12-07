@@ -17,8 +17,8 @@ public final class CelestialObservations {
     public static boolean aimed(Vec3 look,float angle){double r=Math.toRadians(angle);return look.dot(new Vec3(-Math.sin(r),Math.cos(r),0))>=Math.cos(Math.toRadians(7));}
     public static boolean scan(Player p){
         if(!(p.level() instanceof ServerLevel level)||!level.dimension().equals(Level.OVERWORLD)||!ResearchService.knows(p,"CELESTIALSCANNING")||p.getXRot()>0||!level.canSeeSky(p.blockPosition().above())||level.isRaining())return false;
-        var attrs=level.environmentAttributes();float sun=attrs.getDimensionValue(EnvironmentAttributes.SUN_ANGLE);boolean night=Math.cos(Math.toRadians(sun))<0;int variant;
-        if(aimed(p.getLookAngle(),night?attrs.getDimensionValue(EnvironmentAttributes.MOON_ANGLE):sun))variant=night?5+attrs.getDimensionValue(EnvironmentAttributes.MOON_PHASE).index():0;
+        var attrs=level.environmentAttributes();float sun=attrs.getValue(EnvironmentAttributes.SUN_ANGLE, p.blockPosition());boolean night=Math.cos(Math.toRadians(sun))<0;int variant;
+        if(aimed(p.getLookAngle(),night?attrs.getValue(EnvironmentAttributes.MOON_ANGLE, p.blockPosition()):sun))variant=night?5+attrs.getValue(EnvironmentAttributes.MOON_PHASE, p.blockPosition()).index():0;
         else if(night)variant=1+switch(p.getDirection()){case NORTH->0;case SOUTH->1;case WEST->2;default->3;};else return false;
         var state=ResearchService.state(p);if(state==null)return false;
         String prefix="CEL_"+(level.getGameTime()/24000)+"_",key=prefix+variant;

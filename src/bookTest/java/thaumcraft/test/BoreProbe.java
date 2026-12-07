@@ -12,18 +12,18 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.bore.*;
 import thaumcraft.aura.*;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class BoreProbe {
  static final BlockPos P=new BlockPos(64008,190,8);static boolean cancel;
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
- @SubscribeEvent public static void deny(BlockEvent.BreakEvent e){if(cancel&&e.getPos().closerThan(P,30))e.setResult(net.minecraftforge.common.util.Result.DENY);}
+ @SubscribeEvent public static void deny(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(cancel&&e.getPos().closerThan(P,30))e.setCanceled(true);}
  static void ticks(ArcaneBore b,int n){for(int i=0;i<n;i++)b.tick();}
  static int count(Container c,Item item){int n=0;for(int i=0;i<c.getContainerSize();i++)if(c.getItem(i).is(item))n+=c.getItem(i).getCount();return n;}
  static ArcaneBore bore(ServerLevel l,Player p){var b=new ArcaneBore(BoreContent.TYPE.get(),l);b.setPos(P.getX()+.5,P.getY(),P.getZ()+.5);b.setNoGravity(true);b.configure(p.getUUID(),Direction.SOUTH);b.tool.setItem(0,new ItemStack(Items.DIAMOND_PICKAXE));return b;}

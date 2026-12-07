@@ -5,24 +5,23 @@ import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.storage.HungryChest;
 import thaumcraft.taint.*;
 
 /** Isolated visual scene, enabled explicitly and excluded from release builds. */
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class ResourceVisualProbe {
     public static final BlockPos P = new BlockPos(3800,205,8);
     public static volatile boolean ready;
     static int ticks;
     static boolean active() { return "resource-visual".equals(System.getProperty("thaumcraft.alchemyProbe")); }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!active()) return;
-        var server = event.server();
+        var server = event.getServer();
         var level = server.overworld();
         if (++ticks < 80 || server.getPlayerList().getPlayers().isEmpty()) return;
         level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),6000);

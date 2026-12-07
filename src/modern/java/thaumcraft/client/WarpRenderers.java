@@ -12,12 +12,12 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.warp.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class WarpRenderers {
  static final ModelLayerLocation GUARDIAN=new ModelLayerLocation(Identifier.parse("thaumcraft:eldritch_guardian"),"main"),CULTIST=new ModelLayerLocation(Identifier.parse("thaumcraft:cultist"),"main");
  @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){e.registerLayerDefinition(GUARDIAN,WarpGuardianGeometry::layer);e.registerLayerDefinition(CULTIST,()->LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE,0),64,32));}

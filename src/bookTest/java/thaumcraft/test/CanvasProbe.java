@@ -8,15 +8,14 @@ import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.thaumaturgy.*;
 import thaumcraft.aura.*;
 import thaumcraft.crystals.*;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class CanvasProbe {
  static final BlockPos P=new BlockPos(64008,160,8);static final UUID OWNER=UUID.fromString("4fefba0c-7432-4321-b3d1-72a7c7876501");static FocalEntity table;static ServerPlayer actor;static int ticks;static boolean done;
  static String mode(){return System.getProperty("thaumcraft.bookProbe","");}
@@ -38,5 +37,5 @@ public final class CanvasProbe {
   if(mode().equals("canvas-read")){table=(FocalEntity)l.getBlockEntity(P);check(table!=null&&table.working()&&table.draft.equals(sequence())&&table.remaining()>0&&table.remaining()<table.total(),"Saved paid sequence did not resume");for(int i=1;i<10;i++)check(table.inventory.getItem(i).isEmpty(),"Paid crystals reappeared on restart");return;}
   for(var q:BlockPos.betweenClosed(P.offset(-4,-1,-3),P.offset(4,4,10)))l.setBlockAndUpdate(q,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(P,ThaumaturgyContent.TABLE.get().defaultBlockState());table=(FocalEntity)l.getBlockEntity(P);knowledge(actor);rules(actor,table);execution(actor);table.draft=sequence();table.inventory.clearContent();table.inventory.setItem(0,item("focus_3"));int i=1;for(var entry:sequence().crystals().entrySet())table.inventory.setItem(i++,CrystalContent.essence(entry.getKey(),entry.getValue()));actor.experienceLevel=40;var knowledge=ResearchService.state(actor);KnowledgeStore.write(actor,knowledge.stage("FOCUSBOLT",0));check(!table.start(actor)&&actor.experienceLevel==40,"Missing research consumed XP");KnowledgeStore.write(actor,knowledge);check(table.start(actor)&&actor.experienceLevel==40-sequence().levels(),"Sequence craft payment failed");check(!new FocalMenu(76,actor.getInventory(),table).clickMenuButton(actor,80),"Crafting allowed graph mutation");AuraManager.addVis(l,P,1000);
  }
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(table==null||done||!mode().startsWith("canvas-"))return;if(++ticks>1200)throw new AssertionError("Native sequence job timeout");if(mode().equals("canvas-write")){if(table.remaining()==table.total())return;done=true;thaumcraft.Thaumcraft.LOGGER.info("CANVAS65_WRITE_OK: paid sequence saved in flight; edits locked");e.server().halt(false);}else if(mode().equals("canvas-read")&&!table.working()){check(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get()).equals(sequence()),"Final focus changed saved sequence");done=true;thaumcraft.Thaumcraft.LOGGER.info("CANVAS65_RESTART_OK: sequence completed after second JVM without second payment");e.server().halt(false);}}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(table==null||done||!mode().startsWith("canvas-"))return;if(++ticks>1200)throw new AssertionError("Native sequence job timeout");if(mode().equals("canvas-write")){if(table.remaining()==table.total())return;done=true;thaumcraft.Thaumcraft.LOGGER.info("CANVAS65_WRITE_OK: paid sequence saved in flight; edits locked");e.getServer().halt(false);}else if(mode().equals("canvas-read")&&!table.working()){check(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get()).equals(sequence()),"Final focus changed saved sequence");done=true;thaumcraft.Thaumcraft.LOGGER.info("CANVAS65_RESTART_OK: sequence completed after second JVM without second payment");e.getServer().halt(false);}}
 }

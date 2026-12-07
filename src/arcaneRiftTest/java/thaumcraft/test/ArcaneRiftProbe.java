@@ -10,11 +10,10 @@ import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.*;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.server.*;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.aura.*;
 import thaumcraft.crafting.*;
@@ -23,7 +22,7 @@ import thaumcraft.crystals.CrystalContent;
 import thaumcraft.devices.*;
 import thaumcraft.rifts.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class ArcaneRiftProbe {
     public static final BlockPos TABLE=new BlockPos(8,205,8),SIPHON=new BlockPos(8,205,20);
     private static final UUID RIFT_UUID=UUID.fromString("d4ef52ef-0196-4eb7-96ac-089da769ead7");
@@ -91,7 +90,7 @@ public final class ArcaneRiftProbe {
         level.setBlockAndUpdate(SIPHON.east().above(),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(SIPHON.east().above(2),Blocks.STONE.defaultBlockState());siphon.harvest();require(siphon.progress()==0,"Siphon harvested through wall");level.setBlockAndUpdate(SIPHON.east().above(),Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(SIPHON.east().above(2),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(SIPHON,level.getBlockState(SIPHON).setValue(AuraDeviceBlock.POWERED,true));siphon.harvest();require(siphon.progress()==0,"Redstone ignored");level.setBlockAndUpdate(SIPHON,level.getBlockState(SIPHON).setValue(AuraDeviceBlock.POWERED,false));
         for(int i=0;i<200;i++){rift.setSize(100);siphon.harvest();}require(siphon.output().is(SimpleContent.ITEMS.get("void_seed").get())&&siphon.output().getCount()==1&&siphon.progress()==0&&rift.stability()<0,"Siphon did not produce a seed and destabilize rift");
-        var handler=siphon.getCapability(ForgeCapabilities.ITEM_HANDLER).orElseThrow(IllegalStateException::new);require(!handler.insertItem(0,new ItemStack(Items.DIAMOND),false).isEmpty(),"Siphon accepted insertion");require(handler.extractItem(0,1,true).getCount()==1&&siphon.output().getCount()==1,"Simulated extraction changed output");require(handler.extractItem(0,1,false).getCount()==1&&siphon.output().isEmpty(),"Output extraction failed");
+        var handler=siphon.getLevel().getCapability(Capabilities.Item.BLOCK, siphon.getBlockPos(), null);require(!thaumcraft.transfer.ItemTransfers.insert(handler, 0,new ItemStack(Items.DIAMOND),false).isEmpty(),"Siphon accepted insertion");require(thaumcraft.transfer.ItemTransfers.extract(handler, 0,1,true).getCount()==1&&siphon.output().getCount()==1,"Simulated extraction changed output");require(thaumcraft.transfer.ItemTransfers.extract(handler, 0,1,false).getCount()==1&&siphon.output().isEmpty(),"Output extraction failed");
         var tag=siphon.saveWithoutMetadata(level.registryAccess());tag.putInt("progress",1995);siphon.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,level.registryAccess(),tag));rift.setSize(100);siphon.harvest();require(siphon.progress()==5&&siphon.output().getCount()==1,"Siphon overflow lost");
         var saved=siphon.saveWithoutMetadata(level.registryAccess());var full=saved.copy();full.put("output",ItemStack.CODEC.encodeStart(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),new ItemStack(SimpleContent.ITEMS.get("void_seed").get(),64)).getOrThrow());
         siphon.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,level.registryAccess(),full));float stability=rift.stability();siphon.harvest();require(siphon.output().getCount()==64&&siphon.progress()==5&&rift.stability()==stability,"Full siphon continued harvesting");
@@ -111,8 +110,8 @@ public final class ArcaneRiftProbe {
         aura(level,100);
         Thaumcraft.LOGGER.info("ARCANE_RIFT_SPAWNING_OK: real aura tick, config and rift exclusion distance");
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event){
-        var level=event.server().overworld();
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event){
+        var level=event.getServer().overworld();
         if(mode().equals("write")&&!writeStarted&&level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(0,0))&&level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(0,1))) {runWriteTests(level);writeStarted=true;}
         if(mode().equals("write")&&writeStarted&&!spawnChecked&&level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(0,0))) { spawningTests(level);spawnChecked=true; }
         if(!mode().equals("read")||readChecked||++readTicks<40||!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(0,1)))return;

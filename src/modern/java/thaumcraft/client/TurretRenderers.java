@@ -12,13 +12,13 @@ import net.minecraft.client.renderer.entity.state.*;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import thaumcraft.thaumaturgy.*;
 /** The original twenty-piece model and the original eight independently animated OBJ groups. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class TurretRenderers {
  static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.parse("thaumcraft:turret_basic"),"main");
  @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){e.registerLayerDefinition(LAYER,TurretRenderers::geometry);}

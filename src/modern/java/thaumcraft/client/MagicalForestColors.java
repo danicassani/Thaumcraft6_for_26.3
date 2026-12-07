@@ -4,16 +4,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.worldgen.MagicalForest;
 
 /** Client-only palette, shared by native grass/foliage tint sources and their biome blending. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class MagicalForestColors {
     private static volatile Biome forest;
     private static volatile boolean blue;
@@ -28,7 +27,7 @@ public final class MagicalForestColors {
         event.register(BiomeColors.FOLIAGE_COLOR_RESOLVER);
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         var next=mc.level==null?null:mc.level.registryAccess().lookupOrThrow(Registries.BIOME).get(MagicalForest.KEY).map(h->h.value()).orElse(null);
         boolean enabled=ThaumcraftConfig.blueBiome.get();

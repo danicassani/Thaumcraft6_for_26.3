@@ -5,7 +5,7 @@ import json,shutil
 R=Path(__file__).resolve().parents[1];D=R/'src/modern/resources/data/thaumcraft';A=R/'src/modern/resources/assets/thaumcraft';O=R/'src/main/resources/assets/thaumcraft'
 def save(p,v):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
 # ConfigEntities.postInitEntitySpawns replaces the biome constructor's 20 / 1..2 entry.
-save(D/'forge/biome_modifier/pech.json',{'type':'forge:add_spawns','biomes':'#thaumcraft:pech_habitat','spawners':[{'type':'thaumcraft:pech','weight':10,'count':1}]})
+save(D/'neoforge/biome_modifier/pech.json',{'type':'neoforge:add_spawns','biomes':'#thaumcraft:pech_habitat','spawners':[{'type':'thaumcraft:pech','weight':10,'count':1}]})
 save(D/'tags/worldgen/biome/pech_habitat.json',{'replace':False,'values':['thaumcraft:magical_forest',{'id':'thaumcraft:eerie','required':False}]})
 save(D/'loot_table/entities/pech.json',{'type':'minecraft:entity','pools':[
  {'rolls':1,'entries':[{'type':'minecraft:item','name':'minecraft:gold_nugget','modifier':[{'type':'minecraft:set_count','count':{'type':'minecraft:uniform','min':0,'max':2}},{'type':'minecraft:enchanted_count_increase','enchantment':'minecraft:looting','count':{'type':'minecraft:uniform','min':0,'max':1}}]}]},

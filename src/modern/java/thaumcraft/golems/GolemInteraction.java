@@ -31,7 +31,7 @@ public final class GolemInteraction {
         // Move, rather than copy, the cargo. Every generated container/tool remainder is returned in finally.
         if(slot>=0)actor.setItemInHand(InteractionHand.MAIN_HAND,g.cargo.removeItemNoUpdate(slot));
         try{
-            if(seal.useLeft){var state=level.getBlockState(q);if(state.isAir()||state.getDestroySpeed(level,q)<0)return false;var event=net.minecraftforge.event.ForgeEventFactory.onLeftClickBlock(actor,q,face,ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);if(event==null||event.getUseBlock().isDenied()||event.getUseItem().isDenied())return false;state.attack(level,q,actor);return actor.gameMode.destroyBlock(q);}
+            if(seal.useLeft){var state=level.getBlockState(q);if(state.isAir()||state.getDestroySpeed(level,q)<0)return false;var event=net.neoforged.neoforge.common.CommonHooks.onLeftClickBlock(actor,q,face,ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);if(event.isCanceled()||event.getUseBlock() == net.minecraft.util.TriState.FALSE||event.getUseItem() == net.minecraft.util.TriState.FALSE)return false;state.attack(level,q,actor);return actor.gameMode.destroyBlock(q);}
             return actor.gameMode.useItemOn(actor,level,actor.getMainHandItem(),InteractionHand.MAIN_HAND,hit).consumesAction();
         }finally{
             for(int i=0;i<actor.getInventory().getContainerSize();i++){var stack=actor.getInventory().removeItemNoUpdate(i);var rest=g.insertCargo(stack,false);if(!rest.isEmpty())level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level,g.getX(),g.getY(),g.getZ(),rest));}

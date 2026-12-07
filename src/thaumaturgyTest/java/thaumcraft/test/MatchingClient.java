@@ -10,20 +10,19 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.golems.*;
 import static thaumcraft.test.ThaumaturgyProbe.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class MatchingClient {
  static final BlockPos Q=new BlockPos(1472,205,8);static int ticks,stage=-1;static long due;static SealEntity s,dest;static ChestBlockEntity in,out;static WorkerGolem g,other;static ItemEntity good,bad;static boolean tested;
  static boolean mode(){return System.getProperty("thaumcraft.thaumaturgyProbe","").equals("matching-client");}
  static ItemEntity drop(ServerLevel l,BlockPos at,ItemStack stack){var e=new ItemEntity(l,at.getX()+.5,at.getY()+.1,at.getZ()+.5,stack);e.setNoGravity(true);e.setDeltaMovement(Vec3.ZERO);l.addFreshEntity(e);return e;}
  static void open(ServerPlayer p,SealEntity seal){p.teleportTo(p.level(),seal.getBlockPos().getX()+.5,Q.getY(),seal.getBlockPos().getZ()+3.5,Set.of(),180,0,true);check(!p.isDeadOrDying(),"Test player died before seal menu");p.openMenu(seal);}
- @SubscribeEvent public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e){if(mode()&&e.getEntity() instanceof WorkerGolem w&&w.level() instanceof ServerLevel)AreaClient.spawned=w;}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(!mode()||e.server().isDedicatedServer()||e.server().getPlayerList().getPlayers().isEmpty()||++ticks<80)return;var p=e.server().getPlayerList().getPlayers().getFirst();var l=p.level();long now=l.getGameTime();p.resetFallDistance();
+ @SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){if(mode()&&e.getEntity() instanceof WorkerGolem w&&w.level() instanceof ServerLevel)AreaClient.spawned=w;}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(!mode()||e.getServer().isDedicatedServer()||e.getServer().getPlayerList().getPlayers().isEmpty()||++ticks<80)return;var p=e.getServer().getPlayerList().getPlayers().getFirst();var l=p.level();long now=l.getGameTime();p.resetFallDistance();
  if(stage==-1){p.setGameMode(GameType.CREATIVE);for(int x=91;x<=93;x++)for(int z=-1;z<=1;z++)l.setChunkForced(x,z,true);p.teleportTo(l,Q.getX()+.5,Q.getY(),Q.getZ()+5.5,Set.of(),180,0,true);stage=0;due=now+60;return;}
  if(stage==0&&now>=due){knowledge(p);MatchingRules.verify();for(var w:l.getEntitiesOfClass(LivingEntity.class,new AABB(Q).inflate(25)))if(!(w instanceof net.minecraft.world.entity.player.Player))w.discard();for(var w:l.getEntitiesOfClass(ItemEntity.class,new AABB(Q).inflate(25)))w.discard();for(var at:BlockPos.betweenClosed(Q.offset(-10,0,-7),Q.offset(16,6,7)))l.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());for(var at:BlockPos.betweenClosed(Q.offset(-10,-1,-7),Q.offset(16,-1,7)))l.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());p.setGameMode(GameType.SURVIVAL);p.getInventory().clearContent();p.teleportTo(l,Q.getX()+.5,Q.getY(),Q.getZ()+5.5,Set.of(),180,0,true);p.resetFallDistance();p.setDeltaMovement(Vec3.ZERO);p.setHealth(p.getMaxHealth());p.setAirSupply(300);p.getFoodData().setFoodLevel(20);s=GolemProbe.seal(p,SealKind.PICKUP_ADVANCED,Q);s.sample(8,MatchingRules.tool(1,"Inspector"));dest=LogisticsClient.chestSeal(p,SealKind.FILL,Q.west(7));out=(ChestBlockEntity)l.getBlockEntity(dest.support());good=drop(l,Q.east(),MatchingRules.tool(20,"Inspector"));bad=drop(l,Q.east(2),MatchingRules.tool(20,"Other"));g=AreaClient.spawn(p,new GolemDesign(3,1,0,3),Q.west(3));stage=1;due=now+80;return;}
  if(stage==1&&now>=due){check(good.isAlive()&&bad.isAlive()&&out.isEmpty(),"Exact filter collected differently damaged tool");open(p,s);stage=2;Thaumcraft.LOGGER.info("MATCHING_DAMAGE_READY: two differently named damaged tools rejected by exact filter; ready for native Damage toggle");return;}

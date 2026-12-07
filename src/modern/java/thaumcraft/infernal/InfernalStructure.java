@@ -1,4 +1,5 @@
 package thaumcraft.infernal;
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +18,7 @@ public final class InfernalStructure{
  public static boolean intact(ServerLevel l,BlockPos p,Direction front){if(!loaded(l,p))return false;for(var at:frame(p,front).keySet())if(!(l.getBlockEntity(at) instanceof InfernalFrame f)||!p.equals(f.controller))return false;return true;}
  public static boolean assemble(ServerLevel l,Player user,BlockPos clicked,ItemStack salis){if(!user.mayBuild()||!ResearchService.knows(user,"INFERNALFURNACE"))return false;
   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){var p=clicked.offset(x,y,z);if(!loaded(l,p)||!l.getBlockState(p).is(Blocks.LAVA)||!l.getFluidState(p).isSource()||!l.getBlockState(p.above()).isAir())continue;for(var front:Direction.Plane.HORIZONTAL){var map=frame(p,front);if(!map.containsKey(clicked)&&!clicked.equals(p.relative(front)))continue;if(!l.getBlockState(p.relative(front)).is(Blocks.IRON_BARS)||map.entrySet().stream().anyMatch(e->!l.getBlockState(e.getKey()).is(e.getValue())||l.getBlockEntity(e.getKey())!=null))continue;
-   var all=new ArrayList<>(map.keySet());all.add(p);all.add(p.relative(front));for(var at:all){if(!l.mayInteract(user,at)||!user.mayUseItemAt(at,Direction.UP,salis))return false;var event=new net.minecraftforge.event.level.BlockEvent.BreakEvent(l,at,l.getBlockState(at),user,net.minecraftforge.common.util.Result.DEFAULT);if(net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.post(event)||event.getResult().isDenied())return false;}
+   var all=new ArrayList<>(map.keySet());all.add(p);all.add(p.relative(front));for(var at:all){if(!l.mayInteract(user,at)||!user.mayUseItemAt(at,Direction.UP,salis))return false;var event=new net.neoforged.neoforge.event.level.block.BreakBlockEvent(l,at,l.getBlockState(at),user);if(NeoForge.EVENT_BUS.post(event).isCanceled())return false;}
    CHANGING.add(new Key(l,p));try{l.setBlockAndUpdate(p,InfernalContent.FURNACE.get().defaultBlockState().setValue(InfernalBlock.FACING,front));for(var e:map.entrySet()){l.setBlockAndUpdate(e.getKey(),(e.getValue()==Blocks.OBSIDIAN?InfernalContent.OBSIDIAN:InfernalContent.BRICKS).get().defaultBlockState());((InfernalFrame)l.getBlockEntity(e.getKey())).configure(p);}l.removeBlock(p.relative(front),false);}finally{CHANGING.remove(new Key(l,p));}if(!user.getAbilities().instabuild)salis.shrink(1);ResearchService.recordCraft(user,new ItemStack(InfernalContent.ICON.get()));return true;
   }}return false;
  }

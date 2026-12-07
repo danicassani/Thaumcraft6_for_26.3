@@ -1,4 +1,5 @@
 package thaumcraft.test;
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
@@ -7,17 +8,17 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 import thaumcraft.theory.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class ScribeCraftProbe {
  static void check(boolean b,String reason){if(!b)throw new AssertionError(reason);}
  @SubscribeEvent public static void start(ServerStartedEvent e){String mode=System.getProperty("thaumcraft.bookProbe","");if(!mode.equals("scribe-baseline")&&!mode.equals("scribe-craft"))return;var server=e.getServer();var l=server.overworld();server.tickRateManager().setFrozen(true);var at=new BlockPos(8,180,8);l.getChunkAt(at);l.setBlockAndUpdate(at,Blocks.CRAFTING_TABLE.defaultBlockState());
   var p=new ServerPlayer(server,l,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"ScribeCraft"),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(server,new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);p.setPos(8.5,181,8.5);
-  net.minecraftforge.event.entity.player.PlayerEvent.ItemCraftedEvent.BUS.addListener(event->thaumcraft.Thaumcraft.LOGGER.info("SCRIBE80_EVENT: count={} item={} grid={}",event.getCrafting().getCount(),event.getCrafting().getItem(),event.getContainer().getClass().getSimpleName()));
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent.class, event->thaumcraft.Thaumcraft.LOGGER.info("SCRIBE80_EVENT: count={} item={} grid={}",event.getCrafting().getCount(),event.getCrafting().getItem(),event.getInventory().getClass().getSimpleName()));
   for(int area:List.of(0,1,2))for(boolean shift:List.of(false,true))for(boolean phial:List.of(false,true)){
    boolean personal=area==1,arcane=area==2;
    p.getInventory().clearContent();KnowledgeStore.write(p,KnowledgeState.EMPTY.stage("KNOWLEDGETYPES",2).stage("THEORYRESEARCH",1));

@@ -14,9 +14,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.Registrar;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.BasicContent;
@@ -26,14 +26,14 @@ public final class CrystalContent {
     public static final String[] NATURAL = {"aer", "ignis", "aqua", "terra", "ordo", "perditio"};
     public static final Codec<String> ASPECT_CODEC = Codec.stringResolver(s -> s, s -> CrystalAspects.COLORS.containsKey(s) ? s : null);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Thaumcraft.MODID);
-    public static final RegistryObject<DataComponentType<String>> ASPECT = COMPONENTS.register("crystal_aspect", () -> DataComponentType.<String>builder()
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ASPECT = COMPONENTS.register("crystal_aspect", () -> DataComponentType.<String>builder()
         .persistent(ASPECT_CODEC).networkSynchronized(ByteBufCodecs.fromCodec(ASPECT_CODEC)).build());
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends Feature>> FEATURES = DeferredRegister.create(Registries.FEATURE_TYPE, Thaumcraft.MODID);
     static { FEATURES.register("crystals", () -> CrystalFeature.CODEC); }
-    public static final RegistryObject<Item> ESSENCE = Registrar.ITEMS.register("crystal_essence", () -> new Item(new Item.Properties()
+    public static final DeferredHolder<Item, ? extends Item> ESSENCE = Registrar.ITEMS.register("crystal_essence", () -> new Item(new Item.Properties()
         .setId(ResourceKey.create(Registries.ITEM, SimpleContent.id("crystal_essence")))
         .component(ASPECT.get(), "aer").component(DataComponents.ITEM_NAME, Component.translatable("item.thaumcraft.crystal_essence.aer"))));
-    public static final Map<String, RegistryObject<CrystalBlock>> BLOCKS = new LinkedHashMap<>();
+    public static final Map<String, DeferredHolder<net.minecraft.world.level.block.Block, CrystalBlock>> BLOCKS = new LinkedHashMap<>();
     static {
         for (String aspect : new String[]{"aer", "ignis", "aqua", "terra", "ordo", "perditio", "vitium"}) {
             String name = "crystal_" + aspect;
@@ -47,7 +47,7 @@ public final class CrystalContent {
         }
     }
     private CrystalContent() {}
-    public static void register(BusGroup bus) {
+    public static void register(IEventBus bus) {
         COMPONENTS.register(bus); FEATURES.register(bus);
         for (String aspect : CrystalAspects.COLORS.keySet()) BasicContent.displayStack(() -> essence(aspect, 1));
     }

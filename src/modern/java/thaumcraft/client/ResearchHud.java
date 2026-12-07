@@ -6,20 +6,19 @@ import java.util.BitSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.research.ResearchAtlas;
 import thaumcraft.research.ResearchCatalog;
 import thaumcraft.research.ResearchFeedback;
 import thaumcraft.research.ResearchSounds;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ResearchHud {
     private record Flight(ResearchFeedback.Notice notice, int age, int lane) {
         Flight tick(){return new Flight(notice,age+1,lane);}
@@ -43,7 +42,7 @@ public final class ResearchHud {
         clock=0;lastLaunch=-8;bookFade=0;toastAge=0;nextLane=0;toast=null;
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         var client=Minecraft.getInstance();
         if(client.player==null||client.level==null||client.isPaused())return;
         clock++;
@@ -83,8 +82,8 @@ public final class ResearchHud {
         queue.addLast(notice);
     }
 
-    @SubscribeEvent public static void layers(AddGuiOverlayLayersEvent event){
-        event.getLayeredDraw().add(SimpleContent.id("research_feedback"),(graphics,time)->{
+    @SubscribeEvent public static void layers(RegisterGuiLayersEvent event){
+        event.registerAboveAll(SimpleContent.id("research_feedback"),(graphics,time)->{
             if(Minecraft.getInstance().gui.screen()==null)draw(graphics);
         });
     }

@@ -125,6 +125,7 @@ repositories {
 }
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testImplementation "net.neoforged:testframework:${neoForgeVersion.get()}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -145,7 +146,10 @@ processResources {
     }
 }
 
-tasks.named('test') { useJUnitPlatform() }
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'thaumcraft.testProjectDir', layout.projectDirectory.asFile.absolutePath
+}
 tasks.register('checkModelResources', Exec) {
     group = 'verification'
     description = 'Validate model texture files, aliases and atlas registration (requires Python 3).'
@@ -170,4 +174,11 @@ tasks.register('checkWarpCodec') { dependsOn tasks.named('test') }
 
 tasks.withType(JavaExec).configureEach {
     if (name == 'runServer') standardInput = System.in
+}
+
+tasks.register('migrateForgeWorld', JavaExec) {
+    group = 'application'
+    description = 'Copy a closed Forge 26.3 world and migrate its Thaumcraft persistence to NeoForge.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'thaumcraft.persistence.ForgeWorldMigration'
 }

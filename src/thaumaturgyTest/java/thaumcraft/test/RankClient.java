@@ -16,26 +16,28 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.golems.*;
 import static thaumcraft.test.ThaumaturgyProbe.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class RankClient {
  static final BlockPos Q=new BlockPos(1120,205,8);
  static int ticks,stage=-1,canceled,meleeCanceled;static long due;static boolean denyBreak,denyDamage=true,denyMelee=true;
  static WorkerGolem g,spawned;static SealEntity source,dest;static ChestBlockEntity in,out;static net.minecraft.world.entity.monster.zombie.Zombie victim;static ItemStack packed;
  static boolean mode(){return System.getProperty("thaumcraft.thaumaturgyProbe","").equals("rank-client");}
- @SubscribeEvent public static void deny(net.minecraftforge.event.level.BlockEvent.BreakEvent e){if(mode()&&denyBreak&&e.getPos().equals(Q.east(4)))e.setResult(net.minecraftforge.common.util.Result.DENY);}
- @SubscribeEvent public static boolean attack(net.minecraftforge.event.entity.living.LivingAttackEvent e){if(mode()&&e.getSource().getDirectEntity() instanceof GolemDart&&denyDamage){canceled++;return true;}if(mode()&&g!=null&&e.getSource().getDirectEntity()==g&&denyMelee){meleeCanceled++;return true;}return false;}
- @SubscribeEvent public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e){if(mode()&&e.getEntity() instanceof WorkerGolem w&&w.level() instanceof ServerLevel)spawned=w;}
+ @SubscribeEvent public static void deny(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(mode()&&denyBreak&&e.getPos().equals(Q.east(4)))e.setCanceled(true);}
+ @SubscribeEvent public static void attack(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+     if (attackCanceled(e)) e.setCanceled(true);
+ }
+ private static boolean attackCanceled(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {if(mode()&&e.getSource().getDirectEntity() instanceof GolemDart&&denyDamage){canceled++;return true;}if(mode()&&g!=null&&e.getSource().getDirectEntity()==g&&denyMelee){meleeCanceled++;return true;}return false;}
+ @SubscribeEvent public static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){if(mode()&&e.getEntity() instanceof WorkerGolem w&&w.level() instanceof ServerLevel)spawned=w;}
  static WorkerGolem spawn(ServerPlayer p,GolemDesign d,GolemProgress progress){spawned=null;var s=GolemContent.item(d);p.setItemInHand(InteractionHand.MAIN_HAND,s);var at=Q.east(2);var result=s.getItem().useOn(new UseOnContext(p,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(at.below()),Direction.UP,at.below(),false)));check(result==InteractionResult.SUCCESS&&s.isEmpty()&&spawned!=null,"Native golem deployment/join failed");var w=spawned;w.restoreProgress(progress);w.setCustomName(Component.literal("Golem veteran"));return w;}
  static void progress(int rank,int xp){check(g.progress().equals(new GolemProgress(rank,xp)),"Wrong native progress expected="+rank+","+xp+" actual="+g.progress());}
  static void combat(ServerPlayer p,long now){g=spawn(p,new GolemDesign(3,1,4,0),new GolemProgress(9,99991));g.setHealth(4);source=GolemProbe.seal(p,SealKind.GUARD_ADVANCED,Q.east(10));source.radius=8;victim=BatRiftClient.mob(p,Vec3.atBottomCenterOf(Q.east(12)));victim.setHealth(1);stage=8;due=now+500;}
  static void cleanup(ServerLevel l){GolemClient.remove(source);GolemClient.remove(dest);source=dest=null;for(var d:l.getEntitiesOfClass(GolemDart.class,new AABB(Q).inflate(40)))d.discard();}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(!mode()||e.server().isDedicatedServer()||e.server().getPlayerList().getPlayers().isEmpty()||++ticks<80)return;var p=e.server().getPlayerList().getPlayers().getFirst();var l=p.level();long now=l.getGameTime();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(!mode()||e.getServer().isDedicatedServer()||e.getServer().getPlayerList().getPlayers().isEmpty()||++ticks<80)return;var p=e.getServer().getPlayerList().getPlayers().getFirst();var l=p.level();long now=l.getGameTime();
  if(stage==-1){for(int x=69;x<=72;x++)for(int z=-1;z<=1;z++)l.setChunkForced(x,z,true);p.teleportTo(l,Q.getX()+.5,Q.getY(),Q.getZ()-4.5,Set.of(),0,0,true);stage=0;due=now+60;return;}
  if(stage==0&&now>=due){knowledge(p);p.setGameMode(GameType.SURVIVAL);p.getInventory().clearContent();for(int x=69;x<=72;x++)for(int z=-1;z<=1;z++)l.setChunkForced(x,z,true);for(var ent:l.getEntitiesOfClass(LivingEntity.class,new AABB(Q).inflate(40)))if(!(ent instanceof net.minecraft.world.entity.player.Player))ent.discard();for(var ent:l.getEntitiesOfClass(ItemEntity.class,new AABB(Q).inflate(40)))ent.discard();for(var q:BlockPos.betweenClosed(Q.offset(-8,0,-6),Q.offset(24,6,6)))l.setBlockAndUpdate(q,Blocks.AIR.defaultBlockState());for(var q:BlockPos.betweenClosed(Q.offset(-8,-1,-6),Q.offset(24,-1,6)))l.setBlockAndUpdate(q,Blocks.STONE.defaultBlockState());p.teleportTo(l,Q.getX()+.5,Q.getY(),Q.getZ()-4.5,Set.of(),0,0,true);source=GolemProbe.seal(p,SealKind.PICKUP,Q.east(4).south(2));dest=LogisticsClient.chestSeal(p,SealKind.FILL,Q.east(9));out=(ChestBlockEntity)l.getBlockEntity(dest.support());g=spawn(p,GolemDesign.BASIC,GolemProgress.EMPTY);l.addFreshEntity(new ItemEntity(l,Q.getX()+4.5,Q.getY()+.1,Q.getZ()+.5,new ItemStack(Items.EMERALD,17)));stage=1;due=now+450;return;}
  if(stage==1){check(now<due,"Clockwork route timeout");if(GolemClient.count(out,Items.EMERALD)!=17)return;progress(0,0);g.discard();out.clearContent();g=spawn(p,new GolemDesign(3,1,0,0),new GolemProgress(0,999));g.setHealth(7);l.addFreshEntity(new ItemEntity(l,Q.getX()+4.5,Q.getY()+.1,Q.getZ()+.5,new ItemStack(Items.EMERALD,17)));stage=2;due=now+500;Thaumcraft.LOGGER.info("RANK_CLOCKWORK_OK: real pickup and delivery grant no XP to ordinary head");return;}

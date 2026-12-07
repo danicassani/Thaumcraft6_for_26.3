@@ -9,13 +9,13 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.theory.*;
 /** Original inkwell texture and quill, visible only while scribing tools occupy the table. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ResearchTableRenderer implements BlockEntityRenderer<ResearchTableEntity,ResearchTableRenderer.State> {
  static final Identifier MODEL=Identifier.parse("thaumcraft:textures/blocks/research_table_model.png"),QUILL=Identifier.parse("thaumcraft:textures/research/quill.png");
  public static final class State extends BlockEntityRenderState {public boolean ink,active;}
@@ -23,6 +23,7 @@ public final class ResearchTableRenderer implements BlockEntityRenderer<Research
  @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(TheoryContent.TYPE.get(),ResearchTableRenderer::new);}
  public State createRenderState(){return new State();}
  public void extractRenderState(ResearchTableEntity table,State state,float partial,Vec3 camera,ModelFeatureRenderer.CrumblingOverlay overlay){BlockEntityRenderer.super.extractRenderState(table,state,partial,camera,overlay);if(table.getLevel()!=null)state.lightCoords=net.minecraft.util.LightCoordsUtil.getLightCoords(table.getLevel(),table.getBlockPos().above());state.ink=table.inventory.getItem(0).is(TheoryContent.SCRIBE.get());state.active=table.session()!=null;}
+ @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(ResearchTableEntity table) { return table.getRenderBoundingBox(); }
  public void submit(State state,PoseStack pose,SubmitNodeCollector out,CameraRenderState camera){
   if(state.active)box(pose,out,.38F,1.005F,.5F,.88F,1.13F,.625F,0,0,8,2,2,state.lightCoords);
   if(!state.ink)return;

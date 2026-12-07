@@ -14,16 +14,16 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crafting.*;
 import thaumcraft.aura.*;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.crystals.CrystalContent;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class BookFlowProbe {
  public static final BlockPos P=new BlockPos(56008,180,8);static final UUID ID=UUID.fromString("fed3cfd4-d018-463b-a648-f0f578d63256");
  public static void check(boolean b,String s){if(!b)throw new AssertionError(s);}

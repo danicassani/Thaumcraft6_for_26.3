@@ -4,17 +4,16 @@ import java.lang.reflect.Proxy;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.theory.*;
 import thaumcraft.test.ResearchArtScene;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ResearchArtProof {
  static boolean world,idle,removed,restored,cards,played,cancelled,menu;static int ticks,originalScale;
  static void check(boolean condition,String reason){if(!condition)throw new AssertionError(reason);}
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("research-art"))return;var mc=Minecraft.getInstance();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("research-art"))return;var mc=Minecraft.getInstance();
   if(cancelled&&mc.level==null&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen&&!menu){menu=true;thaumcraft.Thaumcraft.LOGGER.info("RESEARCH80_CLIENT_MENU_READY");}
   if(!ResearchArtScene.ready||mc.level==null||mc.player==null||!(mc.level.getBlockEntity(ResearchArtScene.TABLE) instanceof ResearchTableEntity t))return;
   var renderer=(ResearchTableRenderer)(Object)mc.getBlockEntityRenderDispatcher().getRenderer(t);check(renderer!=null,"Research table renderer absent");var state=renderer.createRenderState();renderer.extractRenderState(t,state,0,mc.player.position(),null);

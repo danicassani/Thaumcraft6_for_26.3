@@ -1,11 +1,12 @@
 package thaumcraft.persistence;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Versioned server-authoritative storage; gameplay is handled by WarpEngine. */
 public final class PlayerWarpStore {
@@ -47,7 +48,7 @@ public final class PlayerWarpStore {
 
     public static void registerEvents() {
         // Global gameplay event, not a lifecycle event on the mod bus.
-        PlayerEvent.Clone.BUS.addListener(PlayerWarpStore::copyOnClone);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.Clone.class, PlayerWarpStore::copyOnClone);
     }
 
     private static void copyOnClone(PlayerEvent.Clone event) {

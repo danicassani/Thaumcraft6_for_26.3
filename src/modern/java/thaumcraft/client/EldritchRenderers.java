@@ -8,12 +8,12 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import thaumcraft.eldritch.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class EldritchRenderers {
  static final ModelLayerLocation CRAB=layer("eldritch_crab"),GOLEM=layer("eldritch_golem"),ZOMBIE=layer("brainy_zombie");
  static ModelLayerLocation layer(String n){return new ModelLayerLocation(Identifier.parse("thaumcraft:"+n),"main");}

@@ -1,17 +1,16 @@
 package thaumcraft.test;
 
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.research.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class KnowledgeClientProbe {
     private static boolean menu,advanced;
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         if(!System.getProperty("thaumcraft.knowledgeProbe","").equals("client"))return;var client=Minecraft.getInstance();if(client.player==null)return;
         if(client.player.containerMenu instanceof ResearchMenu book){
             int first=ResearchCatalog.ENTRIES.indexOf(ResearchCatalog.BY_KEY.get("FIRSTSTEPS"));

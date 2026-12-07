@@ -14,15 +14,15 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.alchemy.*;
 import thaumcraft.banners.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class BannerProbe {
  static final List<ItemEntity> SPAWNED=new ArrayList<>();
- @SubscribeEvent public static void spawned(net.minecraftforge.event.entity.EntityJoinLevelEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("banner-write")&&e.getEntity() instanceof ItemEntity item&&item.distanceToSqr(Vec3.atCenterOf(P))<16)SPAWNED.add(item);}
+ @SubscribeEvent public static void spawned(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("banner-write")&&e.getEntity() instanceof ItemEntity item&&item.distanceToSqr(Vec3.atCenterOf(P))<16)SPAWNED.add(item);}
  public static final BlockPos P=new BlockPos(68008,160,8),SAVED=P.east(40);
  public static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
  public static void set(ServerLevel l,BlockPos p,net.minecraft.world.level.block.state.BlockState state){l.getChunkAt(p);l.setBlockAndUpdate(p,state);}

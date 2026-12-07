@@ -1,4 +1,8 @@
 package thaumcraft.golems;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import thaumcraft.transfer.ItemTransfers;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
@@ -9,8 +13,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.*;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
 import thaumcraft.devices.AuraDeviceEntity;
 public final class SealEntity extends AuraDeviceEntity implements MenuProvider {
     private static final Map<ServerLevel,Map<BlockPos,SealEntity>> INDEX=new WeakHashMap<>();
@@ -30,7 +32,7 @@ public final class SealEntity extends AuraDeviceEntity implements MenuProvider {
     public void extracted(ItemStack stack){if(cycle)for(int n=0;n<kind().filterSlots();n++){int i=(filterCursor+n)%kind().filterSlots();if(matchesSample(stack,sample(i))){filterCursor=(i+1)%kind().filterSlots();setChanged();break;}}}
     public int fillLimit(ItemStack stack){if(!matches(stack)||existingOnly&&count(stack)==0)return 0;if(kind()!=SealKind.FILL_ADVANCED||blacklist)return stack.getCount();int limit=0;boolean any=false;for(int n=0;n<kind().filterSlots();n++)if(!sample(n).isEmpty()){any=true;if(matchesSample(stack,sample(n)))limit=Math.max(limit,amounts[n]-count(sample(n)));}return any?Math.max(0,Math.min(stack.getCount(),limit)):stack.getCount();}
     public void sample(int i,ItemStack s){if(i<0||i>=kind().filterSlots())return;if(i==0)filter=s.copyWithCount(1);else extraFilters.set(i-1,s.copyWithCount(1));revision++;worker=null;sync();}
-    public int count(ItemStack sample){var h=handler();int count=0;if(h!=null)for(int i=0;i<Math.min(256,h.getSlots());i++)if(matchesSample(h.getStackInSlot(i),sample))count=(int)Math.min(Integer.MAX_VALUE,(long)count+h.getStackInSlot(i).getCount());if(h==null&&kind().base()==SealKind.FILL&&level instanceof ServerLevel server)for(var item:server.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(worldPosition).inflate(1.5)))if(matchesSample(item.getItem(),sample))count=(int)Math.min(Integer.MAX_VALUE,(long)count+item.getItem().getCount());return count;}
+    public int count(ItemStack sample){var h=handler();int count=0;if(h!=null)for(int i=0;i<Math.min(256,h.size());i++)if(matchesSample(ItemTransfers.stack(h, i),sample))count=(int)Math.min(Integer.MAX_VALUE,(long)count+ItemTransfers.stack(h, i).getCount());if(h==null&&kind().base()==SealKind.FILL&&level instanceof ServerLevel server)for(var item:server.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(worldPosition).inflate(1.5)))if(matchesSample(item.getItem(),sample))count=(int)Math.min(Integer.MAX_VALUE,(long)count+item.getItem().getCount());return count;}
     public int wanted(ItemStack stack){if(kind()==SealKind.HARVEST)return harvestProvision&&replant&&GolemCrops.pending(this,stack)!=null?1:0;if(kind()==SealKind.USE)return useProvision&&!useEmpty&&!blacklist&&!filter.isEmpty()&&matches(stack)?1:0;if(kind()!=SealKind.STOCK)return 0;int target=0;for(int i=0;i<kind().filterSlots();i++)if(matchesSample(stack,sample(i)))target=Math.max(target,amounts[i]);return Math.max(0,target-count(stack));}
     public SealEntity(BlockPos p,BlockState s){super(GolemContent.SEAL_TYPE.get(),p,s);}
     public SealKind kind(){return ((SealBlock)getBlockState().getBlock()).kind;}public UUID owner(){return owner;}public void claimOwner(Player p){if(owner==null){owner=p.getUUID();sync();}}
@@ -44,7 +46,7 @@ public final class SealEntity extends AuraDeviceEntity implements MenuProvider {
     public BlockPos support(){return worldPosition.relative(getBlockState().getValue(SealBlock.FACING).getOpposite());}
     public BlockPos useTarget(){return useAir?getBlockPos().relative(getBlockState().getValue(SealBlock.FACING)):support();}
     public boolean useReady(){return level!=null&&level.hasChunkAt(useTarget())&&level.isEmptyBlock(useTarget())==useAir;}
-    public IItemHandler handler(){var p=support();if(level==null||!level.hasChunkAt(p))return null;var be=level.getBlockEntity(p);return be==null?null:be.getCapability(ForgeCapabilities.ITEM_HANDLER,getBlockState().getValue(SealBlock.FACING)).orElse(null);}
+    public ResourceHandler<ItemResource> handler(){var p=support();if(level==null||!level.hasChunkAt(p))return null;return level.getCapability(Capabilities.Item.BLOCK, p, getBlockState().getValue(SealBlock.FACING));}
     public static List<SealEntity> nearby(ServerLevel l,WorkerGolem g){var map=INDEX.get(l);if(map==null)return List.of();return map.values().stream().filter(s->s.active()&&s.allows(g)&&s.channel==g.channel()&&g.withinWorkArea(s.worldPosition)&&s.kind().accepts(g.design())).sorted(Comparator.<SealEntity>comparingInt(s->-s.priority).thenComparingDouble(s->s.worldPosition.distSqr(g.blockPosition()))).toList();}
     public void serverTick(){if(level instanceof ServerLevel l){INDEX.computeIfAbsent(l,k->new HashMap<>()).put(worldPosition,this);if(!getBlockState().canSurvive(l,worldPosition))l.destroyBlock(worldPosition,true);}}
     public static void unload(net.minecraft.world.level.Level l){if(l instanceof ServerLevel s)INDEX.remove(s);}

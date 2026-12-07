@@ -8,11 +8,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.level.material.Fluids;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.AlchemyContent;
@@ -27,7 +25,7 @@ import thaumcraft.theory.ResearchTableEntity;
 import thaumcraft.theory.TheoryCards;
 import thaumcraft.theory.TheoryContent;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class ResearchFeedbackScene {
     private static ServerPlayer player;
     private static BlockPos base;
@@ -37,11 +35,11 @@ public final class ResearchFeedbackScene {
 
     static boolean enabled(){return System.getProperty("thaumcraft.bookProbe","").equals("research-feedback");}
 
-    @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event){
+    @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event){
         if(enabled()&&event.getEntity() instanceof ServerPlayer p)player=p;
     }
 
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event){
         if(player==null||actor!=null||player.tickCount<45)return;
         var level=player.level();
         base=new BlockPos(player.getBlockX(),188,player.getBlockZ());
@@ -93,11 +91,11 @@ public final class ResearchFeedbackScene {
         level.setBlockAndUpdate(pos.below(),Blocks.MAGMA_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(pos,AlchemyContent.CRUCIBLE.get().defaultBlockState());
         crucible=(AlchemyMachine)level.getBlockEntity(pos);
-        crucible.water.fill(new FluidStack(Fluids.WATER,1000),IFluidHandler.FluidAction.EXECUTE);
+        crucible.water.fill(new FluidStack(Fluids.WATER,1000));
         float flux=AuraManager.get(level,pos).flux();
         crucible.dump();
         check(crucible.water.getFluidAmount()==0&&AuraManager.get(level,pos).flux()==flux,"Clean water polluted the aura");
-        crucible.water.fill(new FluidStack(Fluids.WATER,1000),IFluidHandler.FluidAction.EXECUTE);
+        crucible.water.fill(new FluidStack(Fluids.WATER,1000));
         for(int i=0;i<151;i++)crucible.serverTick();
     }
 

@@ -9,15 +9,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.warp.*;
 import thaumcraft.worldgen.CultistPortalFeature;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class CultProbe {
  static int ticks,phase,candidates,scan=45000,featureIndex=-1;static WarpMonster portal;static ServerPlayer actor;static float health;
  static final List<WarpMonster> seen=new ArrayList<>();static boolean scanning;
@@ -43,12 +42,12 @@ public final class CultProbe {
   check(f.place(l,g,RandomSource.create(51),pos),"Sand placement failed");var m=seen.getLast();check(m.kind==WarpMonster.Kind.PORTAL&&!m.portalActive()&&m.isPersistenceRequired()&&m.fireImmune()&&!m.isPushable(),"Portal initial state wrong");check(!m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,100)),"Portal accepted potion");m.hurtServer(l,m.damageSources().fellOutOfWorld(),1000);check(m.isDeadOrDying()&&l.getBlockState(pos.below()).is(Blocks.SAND),"Portal closure damaged terrain");m.discard();
   Thaumcraft.LOGGER.info("CULT_GATES_OK: sand terrain, obstruction, config, wuss, dormant persistent fireproof immovable portal");
  }
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event){
-  if(!mode().startsWith("cult")||ready)return;var l=event.server().overworld();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event){
+  if(!mode().startsWith("cult")||ready)return;var l=event.getServer().overworld();
   if(++ticks<100)return;
   if(mode().equals("cult-read")){
    if(phase==0){thaumcraft.config.ThaumcraftConfig.generateStructure.set(false);try{var a=Files.readString(Path.of("cult51-proof.txt")).split(",");portalId=UUID.fromString(a[0]);l.getChunk((int)Math.floor(Double.parseDouble(a[1]))>>4,(int)Math.floor(Double.parseDouble(a[3]))>>4);health=Float.parseFloat(a[4]);}catch(Exception e){throw new RuntimeException(e);}phase=1;ticks=0;return;}
-   portal=(WarpMonster)l.getEntity(portalId);check(portal!=null&&portal.portalActive()&&portal.getHealth()==health&&portal.isPersistenceRequired(),"Cold restart lost portal state");Thaumcraft.LOGGER.info("CULT_RESTART_OK: entity UUID, activation, health and persistence survived second JVM");thaumcraft.config.ThaumcraftConfig.generateStructure.set(true);ready=true;event.server().halt(false);return;
+   portal=(WarpMonster)l.getEntity(portalId);check(portal!=null&&portal.portalActive()&&portal.getHealth()==health&&portal.isPersistenceRequired(),"Cold restart lost portal state");Thaumcraft.LOGGER.info("CULT_RESTART_OK: entity UUID, activation, health and persistence survived second JVM");thaumcraft.config.ThaumcraftConfig.generateStructure.set(true);ready=true;event.getServer().halt(false);return;
   }
   if(phase==0){if(mode().equals("cult-client")&&l.players().isEmpty())return;l.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);checks(l);phase=1;ticks=100;return;}
   if(phase==1){
@@ -69,7 +68,7 @@ public final class CultProbe {
    portalId=portal.getUUID();check(!portal.portalActive(),"Natural portal unexpectedly active without players");
    Thaumcraft.LOGGER.info("CULT_NATURAL_OK: shipped native 1/500 feature at {} after {} candidate chunks ({} seed positions), initially dormant",portal.blockPosition(),candidates,scan);
    if(mode().equals("cult-client")){actor=l.players().getFirst();actor.setGameMode(GameType.SURVIVAL);actor.getAbilities().invulnerable=true;actor.onUpdateAbilities();}
-   else{actor=new ServerPlayer(event.server(),l,new GameProfile(UUID.fromString("516438bf-8419-4458-835b-f9c4805caa51"),"CultProbe"),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(event.server(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),actor,net.minecraft.server.network.CommonListenerCookie.createInitial(actor.getGameProfile(),false));actor.setGameMode(GameType.SURVIVAL);l.addNewPlayer(actor);}
+   else{actor=new ServerPlayer(event.getServer(),l,new GameProfile(UUID.fromString("516438bf-8419-4458-835b-f9c4805caa51"),"CultProbe"),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(event.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),actor,net.minecraft.server.network.CommonListenerCookie.createInitial(actor.getGameProfile(),false));actor.setGameMode(GameType.SURVIVAL);l.addNewPlayer(actor);}
    if(mode().equals("cult-client")){
     net.minecraft.world.phys.Vec3 view=null;
     for(int dy:new int[]{1,3,5})for(int[] offset:new int[][]{{-6,8},{6,8},{8,-6},{-8,-6},{0,10},{10,0},{0,-10},{-10,0}}){
@@ -80,7 +79,7 @@ public final class CultProbe {
     float yaw=(float)Math.toDegrees(Math.atan2(-delta.x,delta.z)),pitch=(float)-Math.toDegrees(Math.atan2(delta.y,Math.sqrt(delta.x*delta.x+delta.z*delta.z)));
     actor.teleportTo(l,view.x,view.y,view.z,Set.of(),yaw,pitch,true);
    }else actor.setPos(portal.position().add(-6,1,8));actor.setNoGravity(true);
-   event.server().clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);
+   event.getServer().clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);
    health=portal.getHealth();phase=2;ticks=0;return;
   }
   if(phase==2){check(portal.portalActive(),"Proximity failed to activate");if(portal.getHealth()==health){check(ticks<240,"No real wave");return;}
@@ -90,6 +89,6 @@ public final class CultProbe {
    actor.getAbilities().invulnerable=false;float hp=actor.getHealth();actor.setPos(portal.position());portal.playerTouch(actor);check(actor.getHealth()<hp,"Contact did not hurt");actor.setPos(portal.position().add(-6,1,8));actor.getAbilities().invulnerable=true;
    for(int i=0;i<4;i++){var m=new WarpMonster(WarpCreatures.KNIGHT.get(),l,WarpMonster.Kind.KNIGHT);m.setPos(portal.position().add(4+i,0,0));m.setNoAi(true);l.addFreshEntity(m);}health=portal.getHealth();phase=3;ticks=0;return;
   }
-  if(phase==3){check(portal.getHealth()==health,"Population cap charged health");Thaumcraft.LOGGER.info("CULT_CAP_CONTACT_OK: native magic contact damage, normal population cap blocks further waves without spending health");save();ready=true;event.server().halt(false);}
+  if(phase==3){check(portal.getHealth()==health,"Population cap charged health");Thaumcraft.LOGGER.info("CULT_CAP_CONTACT_OK: native magic contact damage, normal population cap blocks further waves without spending health");save();ready=true;event.getServer().halt(false);}
  }
 }

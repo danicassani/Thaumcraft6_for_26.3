@@ -7,18 +7,17 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class AlchemyClientScene{
     private static final Set<UUID> ready=new HashSet<>(),crafted=new HashSet<>(),bottled=new HashSet<>();
     private static final BlockPos C=new BlockPos(8,205,11),J=C.east(2);
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent.Post e){
-        if(!System.getProperty("thaumcraft.alchemyProbe","").equals("client")||!(e.player() instanceof ServerPlayer p)||p.tickCount<60)return;
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e){
+        if(!System.getProperty("thaumcraft.alchemyProbe","").equals("client")||!(e.getEntity() instanceof ServerPlayer p)||p.tickCount<60)return;
         var level=p.level();
         if(ready.add(p.getUUID())){
             for(var b:BlockPos.betweenClosed(C.offset(-4,-1,-4),C.offset(5,5,4)))level.setBlockAndUpdate(b,b.getY()==204?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());

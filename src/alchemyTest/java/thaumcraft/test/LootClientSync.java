@@ -3,19 +3,18 @@ package thaumcraft.test;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crystals.CrystalContent;
 import thaumcraft.infusion.CuriosityContent;
 import thaumcraft.taint.TaintContent;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class LootClientSync {
     static boolean shown;
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         if (!LootProbe.mode().equals("loot-client") || !LootProbe.ready || shown) return;
         var mc=Minecraft.getInstance();
         if (mc.player==null || !(mc.player.containerMenu instanceof ChestMenu menu) || menu.getRowCount()!=3) return;

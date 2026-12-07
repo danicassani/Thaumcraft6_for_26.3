@@ -16,16 +16,15 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.loot.*;
 import net.minecraft.world.level.storage.loot.parameters.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.rifts.PrimordialPearl;
 import thaumcraft.treasure.*;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class TreasureProbe {
     public static final BlockPos P=new BlockPos(3968,205,8);
     public static volatile boolean ready;
@@ -35,7 +34,10 @@ public final class TreasureProbe {
     static final List<ItemEntity> emitted=new ArrayList<>();
     static String mode() { return System.getProperty("thaumcraft.alchemyProbe",""); }
     static void check(boolean b,String message) { if (!b) throw new AssertionError(message); }
-    @SubscribeEvent public static boolean join(EntityJoinLevelEvent event) {
+    @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
+     if (joinCanceled(event)) event.setCanceled(true);
+ }
+ private static boolean joinCanceled(EntityJoinLevelEvent event) {
         if (!mode().startsWith("treasure-") || !(event.getEntity() instanceof ItemEntity item)) return false;
         emitted.add(item);
         return cancelAt>0 && ++joins==cancelAt;
@@ -137,19 +139,19 @@ public final class TreasureProbe {
         check(chest.getItem(4).is(SimpleContent.ITEMS.get("loot_bag_rare").get()) && chest.getItem(4).getCount()==3,"Lost unopened bags");
         Thaumcraft.LOGGER.info("TREASURE_RESTART_OK: native potion, pearl wear, enchanted book/equipment and unopened bags survived second JVM");
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!mode().startsWith("treasure-") || done || ++ticks<80) return;
-        var level=event.server().overworld();
-        if (mode().equals("treasure-client") && event.server().getPlayerList().getPlayers().isEmpty()) return;
+        var level=event.getServer().overworld();
+        if (mode().equals("treasure-client") && event.getServer().getPlayerList().getPlayers().isEmpty()) return;
         if (due==0) {
             for (int x=247;x<=249;x++) for (int z=-1;z<=1;z++) level.setChunkForced(x,z,true);
             due=level.getGameTime()+40;return;
         }
         if (level.getGameTime()<due) return;
         done=true;
-        if (mode().equals("treasure-read")) { verifySaved(level);event.server().halt(false);return; }
-        var actor=mode().equals("treasure-client") ? event.server().getPlayerList().getPlayers().getFirst() :
-            new ServerPlayer(event.server(),level,new GameProfile(UUID.fromString("39cb47bb-cc47-486b-84df-c04a64956d49"),"TreasureProbe"),ClientInformation.createDefault());
+        if (mode().equals("treasure-read")) { verifySaved(level);event.getServer().halt(false);return; }
+        var actor=mode().equals("treasure-client") ? event.getServer().getPlayerList().getPlayers().getFirst() :
+            new ServerPlayer(event.getServer(),level,new GameProfile(UUID.fromString("39cb47bb-cc47-486b-84df-c04a64956d49"),"TreasureProbe"),ClientInformation.createDefault());
         var samples=rewards(level);blocks(level);bags(level,actor);
         for (var pos:BlockPos.betweenClosed(P.offset(-6,-1,-4),P.offset(6,4,11)))
             level.setBlockAndUpdate(pos,pos.getY()==P.getY()-1 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
@@ -159,7 +161,7 @@ public final class TreasureProbe {
         chest.setItem(4,new ItemStack(SimpleContent.ITEMS.get("loot_bag_rare").get(),3));
         for (int tier=0;tier<3;tier++) for (String kind:List.of("crate","urn"))
             level.setBlockAndUpdate(P.offset(tier*2-2,0,kind.equals("urn")?-2:0),TreasureContent.BLOCKS.get("loot_"+kind+"_"+TreasureContent.TIERS[tier]).get().defaultBlockState());
-        if (!mode().equals("treasure-client")) { event.server().halt(false);return; }
+        if (!mode().equals("treasure-client")) { event.getServer().halt(false);return; }
         actor.setGameMode(net.minecraft.world.level.GameType.CREATIVE);actor.getInventory().clearContent();
         actor.getInventory().setItem(0,new ItemStack(SimpleContent.ITEMS.get("loot_bag_rare").get(),2));actor.getInventory().setSelectedSlot(0);
         actor.teleportTo(level,P.getX()+.5,P.getY()+2,P.getZ()+9,Set.of(),180,24,true);

@@ -13,23 +13,23 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.*;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.registries.*;
 import thaumcraft.*;
 import thaumcraft.content.*;
 import thaumcraft.persistence.PlayerWarpStore;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class CuriosityContent{
     public static final List<String> VARIANTS=List.of("arcane","preserved","ancient","eldritch","knowledge","twisted","rites");
     public static final List<String> CATEGORIES=List.of("AUROMANCY","ALCHEMY","GOLEMANCY","ELDRITCH","INFUSION","ARTIFICE","ELDRITCH");
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS=DeferredRegister.create(Registries.DATA_COMPONENT_TYPE,Thaumcraft.MODID);
-    public static final RegistryObject<DataComponentType<String>> VARIANT=COMPONENTS.register("curio_variant",()->DataComponentType.<String>builder().persistent(Codec.STRING.validate(s->VARIANTS.contains(s)?DataResult.success(s):DataResult.error(()->"Unknown curiosity"))).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
-    public static final RegistryObject<Item> BRAIN=Registrar.ITEMS.register("brain",()->new Item(properties("brain").food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(.2F).build(),net.minecraft.world.item.component.Consumables.defaultFood().onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HUNGER,600),.8F)).build())));
-    public static final RegistryObject<Item> CURIO=Registrar.ITEMS.register("curio",()->new Item(properties("curio").rarity(Rarity.UNCOMMON).component(VARIANT.get(),"arcane").component(DataComponents.ITEM_NAME,Component.translatable("item.thaumcraft.curio.arcane"))){@Override public InteractionResult use(Level level,Player player,InteractionHand hand){if(level.isClientSide())return InteractionResult.SUCCESS;return study(player,player.getItemInHand(hand))?InteractionResult.SUCCESS:InteractionResult.FAIL;}});
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> VARIANT=COMPONENTS.register("curio_variant",()->DataComponentType.<String>builder().persistent(Codec.STRING.validate(s->VARIANTS.contains(s)?DataResult.success(s):DataResult.error(()->"Unknown curiosity"))).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
+    public static final DeferredHolder<Item, ? extends Item> BRAIN=Registrar.ITEMS.register("brain",()->new Item(properties("brain").food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(.2F).build(),net.minecraft.world.item.component.Consumables.defaultFood().onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HUNGER,600),.8F)).build())));
+    public static final DeferredHolder<Item, ? extends Item> CURIO=Registrar.ITEMS.register("curio",()->new Item(properties("curio").rarity(Rarity.UNCOMMON).component(VARIANT.get(),"arcane").component(DataComponents.ITEM_NAME,Component.translatable("item.thaumcraft.curio.arcane"))){@Override public InteractionResult use(Level level,Player player,InteractionHand hand){if(level.isClientSide())return InteractionResult.SUCCESS;return study(player,player.getItemInHand(hand))?InteractionResult.SUCCESS:InteractionResult.FAIL;}});
     static{BasicContent.display(BRAIN);for(var v:VARIANTS)BasicContent.displayStack(()->curio(v));}
     private static Item.Properties properties(String id){return new Item.Properties().setId(ResourceKey.create(Registries.ITEM,SimpleContent.id(id)));}
     public static ItemStack curio(String variant){if(!VARIANTS.contains(variant))throw new IllegalArgumentException("Unknown curio");var s=new ItemStack(CURIO.get());s.set(VARIANT.get(),variant);s.set(DataComponents.ITEM_NAME,Component.translatable("item.thaumcraft.curio."+variant));return s;}
@@ -62,6 +62,6 @@ public final class CuriosityContent{
         var enchantment=server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(net.minecraft.world.item.enchantment.Enchantments.LOOTING);
         return enchantment.isPresent()?net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(enchantment.get(),living):0;
     }
-    @SubscribeEvent public static void eaten(net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Finish e){if(e.getEntity() instanceof ServerPlayer p&&e.getItem().is(BRAIN.get())&&p.getRandom().nextFloat()<.8F)warp(p,0,0,1+p.getRandom().nextInt(3));}
-    public static void register(BusGroup bus){COMPONENTS.register(bus);}
+    @SubscribeEvent public static void eaten(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish e){if(e.getEntity() instanceof ServerPlayer p&&e.getItem().is(BRAIN.get())&&p.getRandom().nextFloat()<.8F)warp(p,0,0,1+p.getRandom().nextInt(3));}
+    public static void register(IEventBus bus){COMPONENTS.register(bus);}
 }

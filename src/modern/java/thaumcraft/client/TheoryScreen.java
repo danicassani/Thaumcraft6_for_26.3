@@ -15,10 +15,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import thaumcraft.Thaumcraft;
 import thaumcraft.research.ResearchCatalog;
 import thaumcraft.research.ResearchSounds;
@@ -26,7 +26,7 @@ import thaumcraft.theory.TheoryCards;
 import thaumcraft.theory.TheoryContent;
 import thaumcraft.theory.TheoryMenu;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class TheoryScreen extends AbstractContainerScreen<TheoryMenu> {
     private static final Identifier BOARD=ResearchIcons.texture("gui/gui_research_table");
     private static final Identifier BASE=ResearchIcons.texture("gui/gui_base");
@@ -42,8 +42,8 @@ public final class TheoryScreen extends AbstractContainerScreen<TheoryMenu> {
     private long drewAt,playedAt;
 
     public TheoryScreen(TheoryMenu menu,Inventory inventory,Component title){super(menu,inventory,title,BOARD_WIDTH,255);}
-    @SubscribeEvent public static void register(FMLClientSetupEvent event){
-        event.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(TheoryContent.MENU.get(),TheoryScreen::new));
+    @SubscribeEvent public static void register(RegisterMenuScreensEvent event){
+        event.register(TheoryContent.MENU.get(),TheoryScreen::new);
     }
 
     private Component text(String key,Object... values){return Component.translatable("theory.thaumcraft."+key,values);}

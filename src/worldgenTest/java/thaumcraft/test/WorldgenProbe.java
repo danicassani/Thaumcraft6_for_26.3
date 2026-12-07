@@ -7,15 +7,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.trees.*;
 import thaumcraft.worldgen.MagicalForest;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class WorldgenProbe {
     static boolean done;static int ticks;public static volatile boolean ready;public static volatile BlockPos naturalSample;
     static String mode() {return System.getProperty("thaumcraft.worldgenProbe","");}
@@ -90,8 +89,8 @@ public final class WorldgenProbe {
             Thaumcraft.LOGGER.info("WORLDGEN_CLIENT_READY: natural magical forest and native tree models");
         }
     }
-    @SubscribeEvent public static void tick(TickEvent.LevelTickEvent.Post event) {
-        if (mode().isEmpty()||(mode().startsWith("structures")||mode().startsWith("cult")||mode().startsWith("wisp")||mode().startsWith("decoration")||mode().startsWith("pech"))||done||!(event.level() instanceof ServerLevel level)||level.dimension()!=net.minecraft.world.level.Level.OVERWORLD) return;
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (mode().isEmpty()||(mode().startsWith("structures")||mode().startsWith("cult")||mode().startsWith("wisp")||mode().startsWith("decoration")||mode().startsWith("pech"))||done||!(event.getLevel() instanceof ServerLevel level)||level.dimension()!=net.minecraft.world.level.Level.OVERWORLD) return;
         if (mode().equals("client")&&level.players().isEmpty()) return;
         if (++ticks<100) return;
         done=true;

@@ -1,5 +1,10 @@
 package thaumcraft.devices;
 
+import thaumcraft.transfer.ItemSlot;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import thaumcraft.transfer.ItemTransfers;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -12,9 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.*;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.rifts.FluxRiftEntity;
 
@@ -22,16 +24,9 @@ public final class VoidSiphonEntity extends AuraDeviceEntity {
     public static final int REQUIRED=2000;
     private int progress;
     private ItemStack output=ItemStack.EMPTY;
-    private final IItemHandler handler=new IItemHandler() {
-        public int getSlots(){return 1;}
-        private void check(int slot){if(slot!=0)throw new IndexOutOfBoundsException(slot);}
-        public ItemStack getStackInSlot(int slot){check(slot);return output.copy();}
-        public ItemStack insertItem(int slot,ItemStack stack,boolean simulate){check(slot);return stack;}
-        public ItemStack extractItem(int slot,int amount,boolean simulate){check(slot);if(amount<=0)return ItemStack.EMPTY;var result=output.copyWithCount(Math.min(amount,output.getCount()));if(!simulate&&!result.isEmpty()){output.shrink(result.getCount());sync();}return result;}
-        public int getSlotLimit(int slot){check(slot);return 64;}
-        public boolean isItemValid(int slot,ItemStack stack){check(slot);return false;}
-    };
-    private LazyOptional<IItemHandler> capability=LazyOptional.of(()->handler);
+    private final ItemSlot handler = new ItemSlot(() -> output, stack -> output = stack, 64,
+            stack -> false, stack -> !isRemoved(), previous -> sync());
+
     public VoidSiphonEntity(BlockPos pos,BlockState state){super(DeviceContent.SIPHON_TYPE.get(),pos,state);}
     public int progress(){return progress;} public ItemStack output(){return output.copy();}
     @Override public void serverTick(){if(level instanceof ServerLevel server&&server.getGameTime()%20==0)harvest();}
@@ -51,10 +46,8 @@ public final class VoidSiphonEntity extends AuraDeviceEntity {
         if(progress>=REQUIRED){progress-=REQUIRED;if(output.isEmpty())output=new ItemStack(SimpleContent.ITEMS.get("void_seed").get());else output.grow(1);changed=true;}
         if(changed)sync();
     }
-    public InteractionResult interact(Player player){if(level instanceof ServerLevel){var stack=handler.extractItem(0,64,false);if(!stack.isEmpty()&&!player.getInventory().add(stack))Block.popResource(level,worldPosition,stack);player.sendOverlayMessage(Component.translatable("block.thaumcraft.void_siphon.progress",progress,REQUIRED));}return InteractionResult.SUCCESS;}
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){return !isRemoved()&&cap==ForgeCapabilities.ITEM_HANDLER?capability.cast():super.getCapability(cap,side);}
-    @Override public void invalidateCaps(){super.invalidateCaps();capability.invalidate();}
-    @Override public void reviveCaps(){super.reviveCaps();capability=LazyOptional.of(()->handler);}
+    public InteractionResult interact(Player player){if(level instanceof ServerLevel){var stack=ItemTransfers.extract(handler, 0, 64, false);if(!stack.isEmpty()&&!player.getInventory().add(stack))Block.popResource(level,worldPosition,stack);player.sendOverlayMessage(Component.translatable("block.thaumcraft.void_siphon.progress",progress,REQUIRED));}return InteractionResult.SUCCESS;}
+    public ResourceHandler<ItemResource> itemHandler(Direction side) { return isRemoved() ? null : handler; }
     @Override public void preRemoveSideEffects(BlockPos pos,BlockState state){super.preRemoveSideEffects(pos,state);if(level instanceof ServerLevel){Block.popResource(level,pos,output);output=ItemStack.EMPTY;}}
     @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);out.putInt("progress",progress);if(!output.isEmpty())out.store("output",ItemStack.CODEC,output);}
     @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);progress=Math.clamp(in.getIntOr("progress",0),0,REQUIRED+10);var saved=in.read("output",ItemStack.CODEC).orElse(ItemStack.EMPTY);output=saved.is(SimpleContent.ITEMS.get("void_seed").get())?saved.copyWithCount(Math.min(64,saved.getCount())):ItemStack.EMPTY;}

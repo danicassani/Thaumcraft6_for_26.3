@@ -1,5 +1,6 @@
 package thaumcraft.persistence;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.nbt.StringTag;
@@ -8,14 +9,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 
 /** Explicit development fixture; excluded from normal builds and normal runs. */
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID)
+@EventBusSubscriber(modid = Thaumcraft.MODID)
 public final class WarpRestartProbe {
     private static final UUID ID = UUID.fromString("8730b78e-cd56-4274-8e81-c7084776a7c9");
     private static final PlayerWarpStore.State EXPECTED = new PlayerWarpStore.State(1, 21, 34, 55, 89);
@@ -41,7 +42,7 @@ public final class WarpRestartProbe {
             player.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), saved));
             require(PlayerWarpStore.read(player).getOrThrow().equals(EXPECTED), "Warp did not survive world restart");
             var replacement = new ServerPlayer(server, server.overworld(), new GameProfile(ID, "WarpProbe"), ClientInformation.createDefault());
-            PlayerEvent.Clone.BUS.post(new PlayerEvent.Clone(replacement, player, true));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(replacement, player, true));
             require(PlayerWarpStore.read(replacement).getOrThrow().equals(EXPECTED), "Clone listener lost warp");
             var invalid = StringTag.valueOf("invalid-probe-data");
             replacement.getPersistentData().put(PlayerWarpStore.ID, invalid);

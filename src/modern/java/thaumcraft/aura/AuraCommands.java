@@ -1,16 +1,17 @@
 package thaumcraft.aura;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import java.util.Locale;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** Operator diagnostics until the thaumometer and research HUD are ported. */
 public final class AuraCommands {
     private AuraCommands() {}
     public static void register() {
-        RegisterCommandsEvent.BUS.addListener(event -> event.getDispatcher().register(
+        NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> event.getDispatcher().register(
             Commands.literal("thaumcraft").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("aura").executes(ctx -> {
                     var source = ctx.getSource(); var pos = net.minecraft.core.BlockPos.containing(source.getPosition());

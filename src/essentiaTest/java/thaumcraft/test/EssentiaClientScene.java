@@ -5,19 +5,18 @@ import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 import thaumcraft.essentia.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class EssentiaClientScene{
     public static final BlockPos C=new BlockPos(8,205,11),J=C.east(3).below();
     static final Set<UUID> ready=new HashSet<>(),opened=new HashSet<>(),flowed=new HashSet<>();
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent.Post e){
-        if(!System.getProperty("thaumcraft.essentiaProbe","").equals("client")||!(e.player() instanceof ServerPlayer p)||p.tickCount<60)return;var level=p.level();
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e){
+        if(!System.getProperty("thaumcraft.essentiaProbe","").equals("client")||!(e.getEntity() instanceof ServerPlayer p)||p.tickCount<60)return;var level=p.level();
         if(ready.add(p.getUUID())){
             level.getServer().tickRateManager().setFrozen(false);level.dimensionType().defaultClock().ifPresent(clock->level.getServer().clockManager().setTotalTicks(clock,6000));
             for(var b:BlockPos.betweenClosed(C.offset(-5,-2,-4),C.offset(6,4,4)))level.setBlockAndUpdate(b,b.getY()==203?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());

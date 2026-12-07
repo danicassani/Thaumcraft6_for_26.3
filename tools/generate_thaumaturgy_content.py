@@ -245,5 +245,4 @@ for entry in v:
    for requirement in stage.get('required_item',[]):
     if requirement.get('legacy')=='thaumcraft:nugget;1;10':requirement['id']='thaumcraft:nugget_rareearth'
 save(p,v)
-save(R/'src/modern/resources/data/forge/loot_modifiers/global_loot_modifiers.json',{'replace':False,'entries':['thaumcraft:rare_earth']})
-save(D/'loot_modifiers/rare_earth.json',{'type':'thaumcraft:rare_earth','conditions':[]})
+save(D/'loot_modifiers/rare_earth.json',{'type':'thaumcraft:rare_earth'})

@@ -6,9 +6,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.aura.*;
 import thaumcraft.crafting.*;
@@ -17,13 +16,13 @@ import thaumcraft.crystals.CrystalContent;
 import thaumcraft.devices.*;
 import thaumcraft.rifts.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class ArcaneClientScene {
     public static volatile BlockPos center;
     private static final Set<UUID> prepared=new HashSet<>();
     private static final Map<UUID,Integer> ticks=new HashMap<>();
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent.Post event){
-        if(!System.getProperty("thaumcraft.arcaneRiftProbe","").equals("client") || !(event.player() instanceof ServerPlayer player))return;
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event){
+        if(!System.getProperty("thaumcraft.arcaneRiftProbe","").equals("client") || !(event.getEntity() instanceof ServerPlayer player))return;
         int elapsed=ticks.merge(player.getUUID(),1,Integer::sum);
         if(prepared.add(player.getUUID())) {
         var known=new java.util.HashMap<String,Integer>();for(var entry:thaumcraft.research.ResearchCatalog.ENTRIES)known.put(entry.key(),entry.stages().size()+1);

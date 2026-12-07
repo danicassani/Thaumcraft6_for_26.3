@@ -1,14 +1,15 @@
 package thaumcraft.research;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class ResearchCommands {
     private ResearchCommands(){}
-    public static void register(){RegisterCommandsEvent.BUS.addListener(event->event.getDispatcher().register(
+    public static void register(){NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event->event.getDispatcher().register(
         Commands.literal("thaumcraft").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
             .then(Commands.literal("research").then(Commands.literal("grant").then(Commands.argument("player",EntityArgument.player())
                 .then(Commands.argument("entry",StringArgumentType.word()).suggests((context,builder)->{

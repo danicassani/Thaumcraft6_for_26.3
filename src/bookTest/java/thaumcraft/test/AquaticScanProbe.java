@@ -8,11 +8,11 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class AquaticScanProbe {
  @SubscribeEvent public static void start(ServerStartedEvent e){String mode=System.getProperty("thaumcraft.bookProbe","");if(!mode.equals("aquatic")&&!mode.equals("aquatic-baseline"))return;
  var server=e.getServer();var l=server.overworld();server.tickRateManager().setFrozen(true);var origin=new BlockPos(61008,180,8);for(int cx=-1;cx<=1;cx++)for(int cz=-1;cz<=1;cz++)l.getChunkAt(origin.offset(cx*16,0,cz*16));

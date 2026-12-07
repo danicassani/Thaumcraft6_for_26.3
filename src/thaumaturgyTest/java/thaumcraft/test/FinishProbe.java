@@ -10,15 +10,14 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.golems.*;
 import thaumcraft.aura.AuraManager;
 import static thaumcraft.test.ThaumaturgyProbe.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class FinishProbe {
  static final BlockPos Q=new BlockPos(1600,205,8);static ServerPlayer p;static int ticks;static boolean done;
  static boolean mode(){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");return mode.equals("finish-write")||mode.equals("finish-read");}
@@ -41,9 +40,9 @@ public final class FinishProbe {
  }
  static void cocoa(ServerPlayer p){var l=p.level();var harvest=GolemProbe.seal(p,SealKind.HARVEST,Q.south(12));for(var face:Direction.Plane.HORIZONTAL){var at=Q.south(12).relative(face);l.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(at.relative(face),Blocks.JUNGLE_LOG.defaultBlockState());var desired=Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING,face);harvest.replants.put(at,desired);var worker=new WorkerGolem(GolemContent.GOLEM.get(),l);worker.configure(p,new GolemDesign(3,1,1,0),at.above(),0);worker.cargo.setItem(0,new ItemStack(Items.COCOA_BEANS));check(GolemCrops.plant(l,p,worker,harvest,at)&&worker.cargo.isEmpty()&&l.getBlockState(at).getValue(CocoaBlock.FACING)==face,"Native cocoa replant failed "+face);}l.removeBlock(harvest.getBlockPos(),false);Thaumcraft.LOGGER.info("FINISH_COCOA_OK: queued native bean planting consumes one item on all four support faces");}
  @SubscribeEvent public static void start(ServerStartedEvent e){if(!mode())return;var l=e.getServer().overworld();for(int x=99;x<=103;x++)for(int z=-1;z<=1;z++)l.setChunkForced(x,z,true);l.setChunkForced(87,0,true);p=player(e.getServer(),AreaProbe.OWNER);knowledge(p);}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(!mode()||done||++ticks<80)return;var l=p.level();boolean write=System.getProperty("thaumcraft.thaumaturgyProbe").equals("finish-write");MatchingRules.verify();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(!mode()||done||++ticks<80)return;var l=p.level();boolean write=System.getProperty("thaumcraft.thaumaturgyProbe").equals("finish-write");MatchingRules.verify();
   if(write){for(var face:Direction.Plane.HORIZONTAL)press(p,Q.east(8+face.ordinal()*5),face);var brokenAt=Q.east(8+Direction.WEST.ordinal()*5);var broken=GolemPress.parts(brokenAt,Direction.WEST).get(0);l.destroyBlock(broken,true);check(l.getBlockState(brokenAt).is(Blocks.PISTON),"Breaking press part did not restore core");for(var other:GolemPress.parts(brokenAt,Direction.WEST))if(!other.equals(broken))check(!(l.getBlockEntity(other) instanceof PressPart),"Press part remained after dismantle");var core=(GolemBuilder)l.getBlockEntity(Q.east(8+Direction.NORTH.ordinal()*5));core.draft=new GolemDesign(5,4,4,3,3);p.setPos(Vec3.atCenterOf(core.getBlockPos()));for(var entry:core.draft.components().entrySet())p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(entry.getKey())),entry.getValue()));check(core.start(p),"Native assembled press refused paid design");check(core.insert("machina",Direction.DOWN,false),"Assembled press refused machina");patterns(p,Q.west(5));options(p);Thaumcraft.LOGGER.info("FINISH_WRITE_OK: four press orientations, salis payment, reversible dismantle, paid job, pattern fuel and complete seal settings");}
   else{var core=(GolemBuilder)l.getBlockEntity(Q.east(8+Direction.NORTH.ordinal()*5));check(core!=null&&GolemPress.intact(l,core.getBlockPos())&&(!core.working()||core.remaining()==core.total()-1),"Multiblock paid job changed after restart");while(core.working())check(core.insert("machina",Direction.DOWN,false),"Resumed press refused machina");check(core.output.getItem(0).get(GolemContent.DESIGN.get()).equals(new GolemDesign(5,4,4,3,3)),"Assembled press resumed wrong design");var provider=(SealEntity)l.getBlockEntity(Q.north(5).west());check(provider.leaveOne&&provider.single&&!provider.shared,"Provider options changed");var empty=(SealEntity)l.getBlockEntity(Q.north(8).west());check(empty.cycle&&empty.leaveOne&&empty.acceptsExtraction(new ItemStack(Items.EMERALD)),"Cyclic cursor not saved");var fill=(SealEntity)l.getBlockEntity(Q.south(5).west());check(fill.existingOnly&&fill.amounts[8]==5,"Fill policy not saved");var guard=(SealEntity)l.getBlockEntity(Q.south(8));check(guard.targets()==7,"Mixed guard categories not saved");var crop=(SealEntity)l.getBlockEntity(Q.east(3));check(crop.harvestProvision&&crop.replant&&crop.replants.get(Q.east(4)).is(Blocks.WHEAT),"Seed queue not saved");var crafter=(PatternCrafter)l.getBlockEntity(Q.west(5));check(crafter!=null&&crafter.pattern()==1&&crafter.crafts()==11&&crafter.power()>0&&crafter.power()<5,"Crafter counters/fuel not saved");var old=(SealEntity)l.getBlockEntity(MatchingProbe.Q);check(old!=null&&old.matchTags&&old.matchMod&&!old.matchDamage&&!old.shared,"Actual port.28 seal changed");cocoa(p);Thaumcraft.LOGGER.info("FINISH_RESTART_OK: multiblock restoration/job, physical output, settings/cursor/seed queue/fuel and actual port.28 data preserved");}
-  done=true;e.server().halt(false);
+  done=true;e.getServer().halt(false);
  }
 }

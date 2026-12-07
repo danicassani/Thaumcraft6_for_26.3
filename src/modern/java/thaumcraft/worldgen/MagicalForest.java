@@ -1,12 +1,13 @@
 package thaumcraft.worldgen;
 
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.ArrayList;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.*;
-import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import thaumcraft.Thaumcraft;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.content.SimpleContent;
@@ -15,7 +16,7 @@ import thaumcraft.content.SimpleContent;
 public final class MagicalForest {
     public static final ResourceKey<Biome> KEY=ResourceKey.create(Registries.BIOME,SimpleContent.id("magical_forest"));
     private MagicalForest() {}
-    public static void register() { ServerAboutToStartEvent.BUS.addListener(MagicalForest::prepare); }
+    public static void register() { NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, MagicalForest::prepare); }
     private static void prepare(ServerAboutToStartEvent event) {
         if (!ThaumcraftConfig.generateMagicForest.get() || ThaumcraftConfig.biomeMagicalForestWeight.get()==0) return;
         var registries=event.getServer().registryAccess();

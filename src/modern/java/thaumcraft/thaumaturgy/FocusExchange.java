@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraftforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import thaumcraft.aura.AuraManager;
 
 /** Single-position exchange: stage quietly, authorize both events, then pay and publish. */
@@ -40,7 +40,7 @@ public final class FocusExchange {
     private static void restore(ServerLevel l,BlockPos q,BlockState state,BlockEntity original) {
         quietly(l,q,state);
         if(original!=null&&l.getBlockEntity(q)!=original){
-            l.removeBlockEntity(q);original.setBlockState(state);original.reviveCaps();l.setBlockEntity(original);
+            l.removeBlockEntity(q);original.setBlockState(state);original.clearRemoved();l.setBlockEntity(original);
         }
     }
     private static boolean prepareEntity(ServerLevel l,ServerPlayer p,BlockPos q,BlockState state,ItemStack item) {
@@ -86,16 +86,22 @@ public final class FocusExchange {
         if(AuraManager.drainVis(l,q,cost,true)<cost)return false;
         var tool=FocusHarvest.tool(p,effect);int experience;
         p.setItemInHand(InteractionHand.MAIN_HAND,tool);
-        try{experience=net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(l,p.gameMode.getGameModeForPlayer(),p,q);}
+        try {
+            var event = net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(l, p.gameMode.getGameModeForPlayer(), p, q, source);
+            if (event.isCanceled()) return false;
+            experience = p.hasCorrectToolForDrops(source)
+                    ? net.minecraft.world.item.enchantment.EnchantmentHelper.processBlockExperience(l, tool, source.getExpDrop(l, q, original, p, tool))
+                    : 0;
+        }
         finally{p.setItemInHand(InteractionHand.MAIN_HAND,caster);}
-        if(experience<0||!l.getBlockState(q).equals(source)||l.getBlockEntity(q)!=original||!permitted(p,q,hit.getDirection()))return false;
+        if(!l.getBlockState(q).equals(source)||l.getBlockEntity(q)!=original||!permitted(p,q,hit.getDirection()))return false;
         var snapshot=BlockSnapshot.create(l.dimension(),l,q);
         if(!l.getBlockState(q).equals(source)||!quietly(l,q,intended))return false;
         boolean committed=false;float paid=0;
         try {
             if(original!=null&&l.getBlockEntity(q)==original||!prepareEntity(l,p,q,intended,sample))return false;
             var destination=l.getBlockEntity(q);
-            if(net.minecraftforge.event.ForgeEventFactory.onBlockPlace(p,snapshot,hit.getDirection())||!l.getBlockState(q).equals(intended)||l.getBlockEntity(q)!=destination||!permitted(p,q,hit.getDirection())||p.getMainHandItem()!=caster)return false;
+            if(net.neoforged.neoforge.event.EventHooks.onBlockPlace(p,snapshot,hit.getDirection())||!l.getBlockState(q).equals(intended)||l.getBlockEntity(q)!=destination||!permitted(p,q,hit.getDirection())||p.getMainHandItem()!=caster)return false;
             if(!creative&&(payment.isEmpty()||!ItemStack.isSameItemSameComponents(payment,sample)||material(p,sample,false)!=payment))return false;
             if(AuraManager.drainVis(l,q,cost,true)<cost)return false;
             paid=AuraManager.drainVis(l,q,cost,false);if(paid<cost)return false;

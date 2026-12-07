@@ -6,16 +6,16 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import thaumcraft.thaumaturgy.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class TurretScreen extends AbstractContainerScreen<TurretMenu>{
  private final boolean advanced;private final Button[] toggles=new Button[3];
  public TurretScreen(TurretMenu m,Inventory i,Component t){super(m,i,t,176,166);advanced=m.getType()==TurretContent.ADVANCED_MENU.get();}
- @SubscribeEvent public static void screens(FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(TurretContent.MENU.get(),TurretScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(TurretContent.ADVANCED_MENU.get(),TurretScreen::new);});}
+ @SubscribeEvent public static void screens(RegisterMenuScreensEvent e){e.register(TurretContent.MENU.get(),TurretScreen::new);e.register(TurretContent.ADVANCED_MENU.get(),TurretScreen::new);}
  protected void init(){super.init();if(advanced)for(int i=0;i<3;i++){int bit=i;toggles[i]=addRenderableWidget(Button.builder(label(i),b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,bit)).bounds(leftPos+88,topPos+10+18*i,83,17).build());}}
  private Component label(int bit){return Component.literal((menu.value(1)&(1<<bit))!=0?"✓ ":"○ ").append(Component.translatable("turret.thaumcraft."+new String[]{"animals","monsters","players"}[bit]));}
  protected void containerTick(){super.containerTick();if(advanced)for(int i=0;i<3;i++)toggles[i].setMessage(label(i));}

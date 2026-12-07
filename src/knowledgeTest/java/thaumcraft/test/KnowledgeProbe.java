@@ -1,5 +1,6 @@
 package thaumcraft.test;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -16,10 +17,10 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.aura.*;
 import thaumcraft.crafting.*;
@@ -27,7 +28,7 @@ import thaumcraft.content.SimpleContent;
 import thaumcraft.crystals.CrystalContent;
 import thaumcraft.research.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class KnowledgeProbe {
     private static final UUID ID=UUID.fromString("fb504654-807d-410b-a845-06d325b85fc2");
     public static final BlockPos TABLE=new BlockPos(8,205,8);
@@ -40,7 +41,7 @@ public final class KnowledgeProbe {
         if(mode().equals("read")){
             var saved=storage.load(new NameAndId(ID,"KnowledgeProbe")).orElseThrow();real.load(TagValueInput.create(ProblemReporter.DISCARDING,server.registryAccess(),saved));
             var state=KnowledgeStore.read(real).getOrThrow();require(ResearchCatalog.knows(state,"FIRSTSTEPS")&&state.flags().contains("!aer")&&state.crafts().contains("thaumcraft:thaumometer")&&state.scans().contains("item:thaumcraft:crystal_essence/aer"),"Knowledge lost on reload");
-            var clone=new ServerPlayer(server,level,new GameProfile(ID,"KnowledgeProbe"),ClientInformation.createDefault());PlayerEvent.Clone.BUS.post(new PlayerEvent.Clone(clone,real,true));require(KnowledgeStore.read(clone).getOrThrow().equals(state),"Knowledge lost on death clone");
+            var clone=new ServerPlayer(server,level,new GameProfile(ID,"KnowledgeProbe"),ClientInformation.createDefault());NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(clone,real,true));require(KnowledgeStore.read(clone).getOrThrow().equals(state),"Knowledge lost on death clone");
             Thaumcraft.LOGGER.info("KNOWLEDGE_RESTART_OK: real player file, stages, aspect discoveries, scan identities, raw points, crafts and death clone");return;
         }
         var player=new Player(level,new GameProfile(UUID.randomUUID(),"KnowledgeActions")){@Override public GameType gameMode(){return GameType.SURVIVAL;}};player.setPos(8.5,206,8.5);
@@ -55,7 +56,7 @@ public final class KnowledgeProbe {
     private static void bootstrap(ServerLevel level,Player player){
         player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ArcaneContent.SALIS.get(),2));level.setBlockAndUpdate(TABLE,Blocks.BOOKSHELF.defaultBlockState());
         require(ArcaneContent.SALIS.get().useOn(context(player))==InteractionResult.FAIL&&player.getMainHandItem().getCount()==2&&level.getBlockState(TABLE).is(Blocks.BOOKSHELF),"Book bypassed dream or consumed ingredients on failure");
-        require(!ResearchService.advance(player,"FIRSTSTEPS"),"Parents bypassed");ResearchService.flag(player,"!gotcrystals");net.minecraftforge.event.entity.player.PlayerWakeUpEvent.BUS.post(new net.minecraftforge.event.entity.player.PlayerWakeUpEvent(player,false,true));
+        require(!ResearchService.advance(player,"FIRSTSTEPS"),"Parents bypassed");ResearchService.flag(player,"!gotcrystals");NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent(player,false,true));
         boolean journal=false;for(int i=0;i<player.getInventory().getContainerSize();i++)if(player.getInventory().getItem(i).is(Items.WRITTEN_BOOK))journal=true;require(journal,"Wake event did not provide dream journal");
         ArcaneContent.SALIS.get().useOn(context(player));require(ResearchService.hasBook(player)&&player.getMainHandItem().getCount()==1&&level.getBlockState(TABLE).isAir(),"Salis did not create book");
         ResearchService.openBook(player);

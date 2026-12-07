@@ -3,10 +3,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import thaumcraft.Thaumcraft;
 import thaumcraft.alchemy.*;
 public final class AlchemyScreen extends AbstractContainerScreen<AlchemyMenu>{
@@ -20,7 +20,7 @@ public final class AlchemyScreen extends AbstractContainerScreen<AlchemyMenu>{
         for(int i=0;i<AlchemyMenu.ASPECTS.size();i++){int n=menu.value(8+i);if(n==0)continue;String aspect=AlchemyMenu.ASPECTS.get(i);int col=i/10,row=i%10;g.text(font,Component.translatable("tc.aspect."+aspect).append(" "+n),leftPos+8+col*78,topPos+44+row*9,0xFF000000|thaumcraft.crystals.CrystalAspects.COLORS.get(aspect),false);}
         for(var slot:menu.slots)if(slot.isActive())g.fill(leftPos+slot.x-1,topPos+slot.y-1,leftPos+slot.x+17,topPos+slot.y+17,0xFF17141F);
     }
-    @Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT) public static final class Registration{
-        @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(AlchemyContent.MENU.get(),AlchemyScreen::new));}
+    @EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT) public static final class Registration{
+        @SubscribeEvent public static void setup(RegisterMenuScreensEvent e){e.register(AlchemyContent.MENU.get(),AlchemyScreen::new);}
     }
 }
