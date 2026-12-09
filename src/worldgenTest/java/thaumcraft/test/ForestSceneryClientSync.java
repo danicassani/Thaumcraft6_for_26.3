@@ -4,19 +4,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.worldgen.MagicalForest;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ForestSceneryClientSync {
     static int stage,ticks,defaultGrass,defaultFoliage;static boolean done,originalBlue,restored;
     static String lastScreen="";
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();if(!ForestSceneryProbe.mode().equals("decoration-client"))return;
         if(mc.level==null&&mc.gui.screen()!=null){var name=mc.gui.screen().getClass().getSimpleName();if(!name.equals(lastScreen)){lastScreen=name;Thaumcraft.LOGGER.info("DECORATION_UI_SCREEN: {}",name);}}
         if(done){if(!restored&&java.nio.file.Files.exists(java.nio.file.Path.of("../work/decoration53-capture-proof.json"))){ThaumcraftConfig.blueBiome.set(originalBlue);restored=true;Thaumcraft.LOGGER.info("DECORATION_OPTIONS_RESTORED: original client palette option restored after capture");}return;}

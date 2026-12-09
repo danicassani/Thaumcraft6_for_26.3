@@ -13,22 +13,21 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.research.ResearchCatalog;
 import thaumcraft.test.ResearchFeedbackScene;
 import thaumcraft.theory.TheoryCards;
 import thaumcraft.theory.TheoryMenu;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ResearchFeedbackClientProof {
     private static int phase,ticks,wait;
     private static String initialLanguage;
 
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) throws ReflectiveOperationException{
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) throws ReflectiveOperationException{
         if(!System.getProperty("thaumcraft.bookProbe","").equals("research-feedback"))return;
         var client=Minecraft.getInstance();
         if(ResearchFeedbackScene.actor==null||client.player==null||client.getSingleplayerServer()==null)return;

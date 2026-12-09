@@ -18,13 +18,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.thaumaturgy.*;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class GrappleRenderer extends EntityRenderer<GrappleProjectile,GrappleRenderer.State> {
  private static final Identifier HEAD=Identifier.parse("thaumcraft:textures/entity/grappler.png"),ROPE=Identifier.parse("thaumcraft:textures/misc/rope.png");
  private static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.parse("thaumcraft:grapple"),"main");

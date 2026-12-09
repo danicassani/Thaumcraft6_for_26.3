@@ -8,7 +8,6 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 
 public final class ScanningService {
     private ScanningService(){}
@@ -42,7 +41,13 @@ public final class ScanningService {
         else {
             var pos=target.blockPos();
             result=target.fluxGoo()?observe(player,false,"thaumcraft:flux_goo","thaumcraft:flux_goo",Map.of("vitium",10)):observe(player,target.stack());
-            var tile=level.getBlockEntity(pos);if(tile!=null){var capability=tile.getCapability(ForgeCapabilities.ITEM_HANDLER,net.minecraft.core.Direction.UP);if(capability.isPresent()){var handler=capability.orElseThrow(IllegalStateException::new);for(int i=0;i<Math.min(handler.getSlots(),100);i++)if(!handler.getStackInSlot(i).isEmpty())result=observe(player,handler.getStackInSlot(i))||result;}}
+            var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pos, net.minecraft.core.Direction.UP);
+            if (handler != null) {
+                for (int i = 0; i < Math.min(handler.size(), 100); i++) {
+                    var item = thaumcraft.transfer.ItemTransfers.stack(handler, i);
+                    if (!item.isEmpty()) result = observe(player, item) || result;
+                }
+            }
         }
         if(!result)player.sendOverlayMessage(Component.translatable("research.thaumcraft.nothing"));
         return result;

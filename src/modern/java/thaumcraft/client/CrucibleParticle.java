@@ -3,13 +3,13 @@ package thaumcraft.client;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.alchemy.CrucibleEffects;
 
-@Mod.EventBusSubscriber(modid="thaumcraft", value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft", value=Dist.CLIENT)
 public final class CrucibleParticle extends SingleQuadParticle {
     private final boolean smoke;
     private final float initialSize;

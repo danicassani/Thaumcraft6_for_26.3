@@ -4,16 +4,16 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.golems.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class GolemScreens {
-    @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(GolemContent.BUILDER_MENU.get(),Builder::new);net.minecraft.client.gui.screens.MenuScreens.register(GolemContent.SEAL_MENU.get(),Seal::new);});}
-    @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(GolemContent.GOLEM.get(),GolemRenderer::new);e.registerEntityRenderer(GolemContent.DART.get(),net.minecraft.client.renderer.entity.TippableArrowRenderer::new);}
+    @SubscribeEvent public static void setup(RegisterMenuScreensEvent e){e.register(GolemContent.BUILDER_MENU.get(),Builder::new);e.register(GolemContent.SEAL_MENU.get(),Seal::new);}
+    @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(GolemContent.GOLEM.get(),GolemRenderer::new);e.registerEntityRenderer(GolemContent.DART.get(),net.minecraft.client.renderer.entity.TippableArrowRenderer::new);}
     public static final class Builder extends AbstractContainerScreen<GolemBuilderMenu> {
         private final Button[] buttons=new Button[6];public Builder(GolemBuilderMenu m,Inventory i,Component t){super(m,i,t,176,238);inventoryLabelY=144;}
         protected void init(){super.init();for(int j=0;j<6;j++){final int action=j;buttons[j]=addRenderableWidget(Button.builder(Component.empty(),b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action)).bounds(leftPos+8,topPos+18+(j==4?5:j==5?4:j)*18,j==4?126:160,18).build());}containerTick();}

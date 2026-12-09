@@ -10,12 +10,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.Registrar;
 
 /** First independent mechanic: permanently lit candles and floating nitor. */
 public final class LuminousContent {
-    public static final Map<String, RegistryObject<? extends Block>> BLOCKS = new LinkedHashMap<>();
+    public static final Map<String, DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block>> BLOCKS = new LinkedHashMap<>();
     public static final Map<String, Integer> COLORS = new LinkedHashMap<>();
     private LuminousContent() {}
     public static void register() {

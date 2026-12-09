@@ -74,7 +74,7 @@ save(d/'thaumcraft/worldgen/feature/crystals.json',{'type':'thaumcraft:crystals'
 for dimension,count,biome in [('overworld',8,'#minecraft:is_overworld'),('nether',1,'#minecraft:is_nether')]:
  name='crystals_'+dimension
  save(d/f'thaumcraft/worldgen/placed_feature/{name}.json',{'feature':'thaumcraft:crystals','placement':[{'type':'thaumcraft:ore_count','ore':'crystals','count':count},{'type':'minecraft:in_square'},{'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-48 if dimension=='overworld' else 5},'max_inclusive':{'absolute':96 if dimension=='overworld' else 120}}},{'type':'minecraft:biome'}]})
- save(d/f'thaumcraft/forge/biome_modifier/{name}.json',{'type':'forge:add_features','biomes':biome,'features':['thaumcraft:'+name],'step':'underground_decoration'})
+ save(d/f'thaumcraft/neoforge/biome_modifier/{name}.json',{'type':'neoforge:add_features','biomes':biome,'features':['thaumcraft:'+name],'step':'underground_decoration'})
 # Add pickaxe mining for machines, keeping all previous entries.
 p=d/'minecraft/tags/block/mineable/pickaxe.json';tag=json.loads(p.read_text());tag['values']=list(dict.fromkeys(tag['values']+['thaumcraft:dioptra','thaumcraft:recharge_pedestal']));save(p,tag)
 translations={

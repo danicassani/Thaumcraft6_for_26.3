@@ -10,13 +10,13 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.golems.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class GolemMachineRenderers {
  @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(GolemContent.BUILDER_TYPE.get(),Press::new);e.registerBlockEntityRenderer(GolemContent.PATTERN_TYPE.get(),Pattern::new);}
  public static final class PressState extends BlockEntityRenderState{boolean assembled,working;Direction facing;float time;}

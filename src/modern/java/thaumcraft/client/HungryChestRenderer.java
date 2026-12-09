@@ -9,12 +9,12 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.sprite.*;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import thaumcraft.storage.HungryChest;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class HungryChestRenderer extends ChestRenderer<HungryChest> {
  private final ChestModel model;private final SpriteGetter sprites;
  private static final SpriteId TEXTURE=new SpriteId(Identifier.parse("minecraft:textures/atlas/chest.png"),Identifier.parse("thaumcraft:entity/chest/hungry"));

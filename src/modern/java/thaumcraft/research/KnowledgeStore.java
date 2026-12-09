@@ -1,10 +1,11 @@
 package thaumcraft.research;
 
+import net.neoforged.neoforge.common.NeoForge;
 import com.mojang.serialization.DataResult;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Forge player data survives logout; cloning preserves the exact tag, including unsupported data. */
 public final class KnowledgeStore {
@@ -18,5 +19,5 @@ public final class KnowledgeStore {
         // Never overwrite a corrupt or future-version save with an empty/default state.
         return read(player).flatMap(old->KnowledgeState.CODEC.encodeStart(NbtOps.INSTANCE,state)).map(tag->{player.getPersistentData().put(ID,tag);return true;}).result().orElse(false);
     }
-    public static void register(){PlayerEvent.Clone.BUS.addListener(event->{var tag=event.getOriginal().getPersistentData().get(ID);if(tag!=null)event.getEntity().getPersistentData().put(ID,tag.copy());});}
+    public static void register(){NeoForge.EVENT_BUS.addListener(PlayerEvent.Clone.class, event->{var tag=event.getOriginal().getPersistentData().get(ID);if(tag!=null)event.getEntity().getPersistentData().put(ID,tag.copy());});}
 }

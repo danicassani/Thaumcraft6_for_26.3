@@ -13,17 +13,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.persistence.PlayerWarpStore;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class CheatSheetProbe {
  public static final BlockPos P=new BlockPos(69208,150,0);
  public static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
- public static ServerPlayer player(ServerLevel l,String name){var p=new ServerPlayer(l.getServer(),l,new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)),name),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(l.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);p.setPos(P.getX(),P.getY(),P.getZ());return p;}
+ public static ServerPlayer player(ServerLevel l,String name){var p=new ServerPlayer(l.getServer(),l,new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)),name),ClientInformation.createDefault());new net.minecraft.server.network.ServerGamePacketListenerImpl(l.getServer(),new thaumcraft.test.ProbeConnection(),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);p.setPos(P.getX(),P.getY(),P.getZ());return p;}
  static void reset(ServerPlayer p){p.closeContainer();p.getInventory().clearContent();check(KnowledgeStore.write(p,KnowledgeState.EMPTY),"Reset knowledge failed");check(PlayerWarpStore.write(p,PlayerWarpStore.State.EMPTY).result().isPresent(),"Reset warp failed");}
  static InteractionResult use(ServerPlayer p,InteractionHand hand){return p.gameMode.useItem(p,p.level(),p.getItemInHand(hand),hand);}
  static int completed(ServerPlayer p){var s=ResearchService.state(p);return s==null?-1:(int)ResearchCatalog.ENTRIES.stream().filter(e->ResearchCatalog.knows(s,e.key())).count();}

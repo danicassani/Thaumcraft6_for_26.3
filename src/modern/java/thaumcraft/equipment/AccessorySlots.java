@@ -1,4 +1,5 @@
 package thaumcraft.equipment;
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.*;
 import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -31,11 +32,11 @@ public final class AccessorySlots {
   public void setChanged(){super.setChanged();if(ready)persist();}
  }
  public static void register(){
-  net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS.addListener(e->{if(e.getOriginal() instanceof ServerPlayer old&&e.getEntity() instanceof ServerPlayer next){flush(old);var raw=old.getPersistentData().get(ID);if(raw!=null)next.getPersistentData().put(ID,raw.copy());CACHE.remove(old);CACHE.remove(next);}});
-  net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(e->{if(e.getEntity() instanceof ServerPlayer p){flush(p);CACHE.remove(p);}});
-  net.minecraftforge.event.server.ServerStoppedEvent.BUS.addListener(e->CACHE.clear());
-  net.minecraftforge.event.entity.living.LivingDropsEvent.BUS.addListener(e->{if(!(e.getEntity() instanceof ServerPlayer p))return;var s=storage(p);if(s==null||p.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY))return;var drops=new ArrayList<ItemStack>();for(int i=0;i<7;i++)drops.add(s.getItem(i).copy());for(int i=0;i<7;i++)s.setItem(i,ItemStack.EMPTY);for(var stack:drops)if(!stack.isEmpty()&&!net.minecraft.world.item.enchantment.EnchantmentHelper.has(stack,net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),stack));});
-  net.minecraftforge.event.entity.living.LivingDeathEvent.BUS.addListener(e->e.getEntity() instanceof ServerPlayer p&&protect(p,e.getSource()));
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone.class, e->{if(e.getOriginal() instanceof ServerPlayer old&&e.getEntity() instanceof ServerPlayer next){flush(old);var raw=old.getPersistentData().get(ID);if(raw!=null)next.getPersistentData().put(ID,raw.copy());CACHE.remove(old);CACHE.remove(next);}});
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.class, e->{if(e.getEntity() instanceof ServerPlayer p){flush(p);CACHE.remove(p);}});
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e->CACHE.clear());
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, e->{if(!(e.getEntity() instanceof ServerPlayer p))return;var s=storage(p);if(s==null||p.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY))return;var drops=new ArrayList<ItemStack>();for(int i=0;i<7;i++)drops.add(s.getItem(i).copy());for(int i=0;i<7;i++)s.setItem(i,ItemStack.EMPTY);for(var stack:drops)if(!stack.isEmpty()&&!net.minecraft.world.item.enchantment.EnchantmentHelper.has(stack,net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(p.level(),p.getX(),p.getY(),p.getZ(),stack));});
+  NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class, e->{if (e.getEntity() instanceof ServerPlayer p && protect(p, e.getSource())) e.setCanceled(true); });
  }
  public static boolean protect(ServerPlayer p,net.minecraft.world.damagesource.DamageSource damage){if(damage.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return false;var s=storage(p);if(s==null)return false;for(int i=0;i<7;i++){var stack=s.getItem(i);if(!EquipmentContent.name(stack).equals("charm_undying"))continue;var protection=stack.get(net.minecraft.core.component.DataComponents.DEATH_PROTECTION);if(protection==null)continue;var used=stack.copy();s.removeItem(i,1);p.setHealth(1);protection.applyEffects(used,p);if(p.connection!=null){p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));net.minecraft.advancements.triggers.CriteriaTriggers.USED_TOTEM.trigger(p,used);}p.level().broadcastEntityEvent(p,(byte)35);return true;}return false;}
 }

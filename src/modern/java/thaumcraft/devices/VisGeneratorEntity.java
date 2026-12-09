@@ -6,16 +6,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import thaumcraft.aura.AuraManager;
 
 /** 1 vis -> 1000 FE, capacity 1000, powered off by redstone, output <=20 FE/tick. */
-public final class VisGeneratorEntity extends AuraDeviceEntity implements IEnergyStorage {
+public final class VisGeneratorEntity extends AuraDeviceEntity implements EnergyHandler {
     private int energy;
-    private LazyOptional<IEnergyStorage> capability = LazyOptional.of(() -> this);
     public VisGeneratorEntity(BlockPos pos, BlockState state) { super(DeviceContent.GENERATOR_TYPE.get(), pos, state); }
     @Override public void serverTick() {
         if (!(level instanceof ServerLevel server) || getBlockState().getValue(AuraDeviceBlock.POWERED)) return;
@@ -29,30 +28,26 @@ public final class VisGeneratorEntity extends AuraDeviceEntity implements IEnerg
         Direction face = getBlockState().getValue(AuraDeviceBlock.FACING);
         BlockPos target = worldPosition.relative(face);
         if (energy > 0 && server.hasChunkAt(target)) {
-            var neighbor = server.getBlockEntity(target);
-            if (neighbor != null) neighbor.getCapability(ForgeCapabilities.ENERGY, face.getOpposite()).ifPresent(receiver -> {
-                if (receiver.canReceive()) {
+            var receiver = server.getCapability(Capabilities.Energy.BLOCK, target, face.getOpposite());
+            if (receiver != null) {
+                try (var tx = Transaction.openRoot()) {
                     int offered = Math.min(20, energy);
-                    int accepted = Math.clamp(receiver.receiveEnergy(offered, false), 0, offered);
+                    int accepted = Math.clamp(receiver.insert(offered, tx), 0, offered);
+                    tx.commit();
                     energy -= accepted;
                 }
-            });
+            }
         }
         if (energy != before) { setChanged(); if ((energy == 0) != (before == 0)) sync(); }
     }
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (!isRemoved() && cap == ForgeCapabilities.ENERGY && side == getBlockState().getValue(AuraDeviceBlock.FACING)) return capability.cast();
-        return super.getCapability(cap, side);
+    public EnergyHandler energyHandler(Direction side) {
+        return !isRemoved() && side == getBlockState().getValue(AuraDeviceBlock.FACING) ? this : null;
     }
-    @Override public void invalidateCaps() { super.invalidateCaps(); capability.invalidate(); }
-    @Override public void reviveCaps() { super.reviveCaps(); capability = LazyOptional.of(() -> this); }
     @Override protected void saveAdditional(ValueOutput output) { super.saveAdditional(output); output.putInt("energy", energy); }
     @Override protected void loadAdditional(ValueInput input) { super.loadAdditional(input); energy = Math.clamp(input.getIntOr("energy", 0), 0, 1000); }
-    @Override public int receiveEnergy(int amount, boolean simulate) { return 0; }
-    // Original generator pushes into the adjacent receiver; its capability is read-only.
-    @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
-    @Override public int getEnergyStored() { return energy; }
-    @Override public int getMaxEnergyStored() { return 1000; }
-    @Override public boolean canExtract() { return true; }
-    @Override public boolean canReceive() { return false; }
+    // The generator pushes energy into the adjacent receiver.
+    @Override public int insert(int amount, TransactionContext tx) { return 0; }
+    @Override public int extract(int amount, TransactionContext tx) { return 0; }
+    @Override public long getAmountAsLong() { return energy; }
+    @Override public long getCapacityAsLong() { return 1000; }
 }

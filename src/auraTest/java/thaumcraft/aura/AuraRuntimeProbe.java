@@ -5,17 +5,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.AuraContent;
 import thaumcraft.content.CreativeFluxSpongeItem;
 import thaumcraft.content.VisBatteryBlock;
 
 /** Explicit -PauraProbe fixture. Never part of production builds. */
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID)
+@EventBusSubscriber(modid = Thaumcraft.MODID)
 public final class AuraRuntimeProbe {
     private static final BlockPos POS = new BlockPos(0, 205, 0);
     private static final AuraCell MARKER = new AuraCell(281, 112.125F, 77.5F);

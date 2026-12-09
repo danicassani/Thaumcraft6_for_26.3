@@ -8,11 +8,11 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MoundResourcesTest {
-    static JsonObject read(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject();}
+    static JsonObject read(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(System.getProperty("thaumcraft.testProjectDir", "."), path))).getAsJsonObject();}
     static JsonObject blueprint() throws Exception {return read("src/modern/resources/data/thaumcraft/blueprints/mound.json");}
     @Test void geometryHasExactOriginalSourceAndUniqueCells() throws Exception {
         var b=blueprint();assertEquals(2441,b.getAsJsonArray("cells").size());
-        var digest=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of("src/main/java/thaumcraft/common/world/objects/WorldGenMound.java")));
+        var digest=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(System.getProperty("thaumcraft.testProjectDir", "."), "src/main/java/thaumcraft/common/world/objects/WorldGenMound.java")));
         assertEquals(HexFormat.of().formatHex(digest),b.get("source_sha256").getAsString());
         var seen=new HashSet<String>();
         for (var c:b.getAsJsonArray("cells")) {var a=c.getAsJsonArray();assertTrue(seen.add(a.get(0)+","+a.get(1)+","+a.get(2)));}

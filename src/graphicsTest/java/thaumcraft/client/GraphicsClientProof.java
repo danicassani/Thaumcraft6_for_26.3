@@ -6,16 +6,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.core.Direction;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.test.*;
 import thaumcraft.alchemy.AlchemyMachine;
 import thaumcraft.mirrors.MirrorEntity;
 import thaumcraft.rifts.FluxRiftEntity;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class GraphicsClientProof {
  static String applied="",confirmed="";static int wait;static boolean saved,oldShaders,oldCrooked;static final Set<String> checked=new HashSet<>();
  static final class Draws {final List<RenderType> types=new ArrayList<>();final List<org.joml.Matrix4f> poses=new ArrayList<>();SubmitNodeCollector collector(){return (SubmitNodeCollector)Proxy.newProxyInstance(SubmitNodeCollector.class.getClassLoader(),new Class<?>[]{SubmitNodeCollector.class},(p,m,a)->{if(m.getName().equals("submitCustomGeometry")){types.add((RenderType)a[1]);poses.add(new org.joml.Matrix4f(((PoseStack)a[0]).last().pose()));}if(m.getReturnType().isInstance(p))return p;return null;});}}
@@ -26,7 +25,7 @@ public final class GraphicsClientProof {
   ThaumcraftConfig.disableShaders.set(advanced);draws=new Draws();mr.submit(ms,new PoseStack(),draws.collector(),null);GraphicsProbe.check(draws.types.getFirst()==(advanced?RenderTypes.endPortal():RenderTypes.entitySolid(PortalSurface.TEXTURE)),"Deferred mirror format changed under config reload");ThaumcraftConfig.disableShaders.set(!advanced);
   for(var face:Direction.Plane.HORIZONTAL){var paper=new Draws();EssentiaRenderer.label(new PoseStack(),paper.collector(),"vitium",face,.36F,.64F,.22F,.5F,.181F,0xf000f0,js.labelAngle);GraphicsProbe.check(paper.poses.size()==2&&paper.poses.get(0).equals(paper.poses.get(1)),"Label split on "+face);}
  }
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.graphicsProbe","").equals("client"))return;var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null){if(saved){ThaumcraftConfig.disableShaders.set(oldShaders);ThaumcraftConfig.crooked.set(oldCrooked);saved=false;thaumcraft.Thaumcraft.LOGGER.info("GRAPHICS77_CONFIG_RESTORED_OK: original client values restored after disconnect");}return;}if(!GraphicsClientScene.ready||!(mc.level.getBlockEntity(GraphicsClientScene.J.east(2)) instanceof AlchemyMachine jar)||!jar.filter().equals("vitium")||!(mc.level.getBlockEntity(GraphicsClientScene.M) instanceof MirrorEntity mirror)||!mirror.getBlockState().getValue(thaumcraft.mirrors.MirrorBlock.ACTIVE)||!(mc.level.getEntity(GraphicsClientScene.riftId) instanceof FluxRiftEntity))return;
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.graphicsProbe","").equals("client"))return;var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null){if(saved){ThaumcraftConfig.disableShaders.set(oldShaders);ThaumcraftConfig.crooked.set(oldCrooked);saved=false;thaumcraft.Thaumcraft.LOGGER.info("GRAPHICS77_CONFIG_RESTORED_OK: original client values restored after disconnect");}return;}if(!GraphicsClientScene.ready||!(mc.level.getBlockEntity(GraphicsClientScene.J.east(2)) instanceof AlchemyMachine jar)||!jar.filter().equals("vitium")||!(mc.level.getBlockEntity(GraphicsClientScene.M) instanceof MirrorEntity mirror)||!mirror.getBlockState().getValue(thaumcraft.mirrors.MirrorBlock.ACTIVE)||!(mc.level.getEntity(GraphicsClientScene.riftId) instanceof FluxRiftEntity))return;
   if(!saved){oldShaders=ThaumcraftConfig.disableShaders.get();oldCrooked=ThaumcraftConfig.crooked.get();saved=true;}
   String view=GraphicsClientScene.view;if(!view.equals(applied)){applied=view;wait=0;ThaumcraftConfig.disableShaders.set(view.equals("simple"));ThaumcraftConfig.crooked.set(!view.equals("simple")&&!view.equals("straight"));}
   if(view.equals(confirmed)||mc.player.position().distanceToSqr(GraphicsClientScene.camera(view))>.01||++wait<25)return;

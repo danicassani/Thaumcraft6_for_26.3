@@ -3,14 +3,14 @@ package thaumcraft.client;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.ScanEffects;
 
 /** Original TC6 rune glyphs, adapted to the native particle atlas and renderer. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ScanRuneParticle extends SingleQuadParticle {
     private ScanRuneParticle(ClientLevel level,double x,double y,double z,TextureAtlasSprite sprite){
         super(level,x,y,z,sprite);lifetime=45;hasPhysics=false;

@@ -58,7 +58,7 @@ public final class SpellEngine {
                 case "rift"->RiftData.open(p,b,e,strength);
                 case "break"->FocusBreaking.start(p,q,b.getDirection(),e,power,targetIndex);
                 case "exchange"->FocusExchange.exchange(p,b,e);
-                case "fire"->{var at=q.relative(b.getDirection());if(l.hasChunkAt(at)&&l.mayInteract(p,at)&&p.mayUseItemAt(at,b.getDirection(),p.getMainHandItem())&&l.isEmptyBlock(at)){var fire=BaseFireBlock.getState(l,at);if(fire.canSurvive(l,at)){var snapshot=net.minecraftforge.common.util.BlockSnapshot.create(l.dimension(),l,at);if(!net.minecraftforge.event.ForgeEventFactory.onBlockPlace(p,snapshot,b.getDirection()))l.setBlockAndUpdate(at,fire);}}}
+                case "fire"->{var at=q.relative(b.getDirection());if(l.hasChunkAt(at)&&l.mayInteract(p,at)&&p.mayUseItemAt(at,b.getDirection(),p.getMainHandItem())&&l.isEmptyBlock(at)){var fire=BaseFireBlock.getState(l,at);if(fire.canSurvive(l,at)){var snapshot=net.neoforged.neoforge.common.util.BlockSnapshot.create(l.dimension(),l,at);if(!net.neoforged.neoforge.event.EventHooks.onBlockPlace(p,snapshot,b.getDirection()))l.setBlockAndUpdate(at,fire);}}}
             }}
         }
         Vec3 origin=target==null?hit.getLocation():target.getBoundingBox().getCenter();

@@ -1,15 +1,14 @@
 package thaumcraft.test;
 import java.nio.file.*;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.client.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class BookClientProof {
  static boolean book,table;static String ui="";
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){if(!BookClientScene.mode().equals("client"))return;var mc=Minecraft.getInstance();if(mc.gui.screen()!=null){String name=mc.gui.screen().getClass().getSimpleName();if(!ui.equals(name)){ui=name;thaumcraft.Thaumcraft.LOGGER.info("BOOK56_UI: {}",name);}}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){if(!BookClientScene.mode().equals("client"))return;var mc=Minecraft.getInstance();if(mc.gui.screen()!=null){String name=mc.gui.screen().getClass().getSimpleName();if(!ui.equals(name)){ui=name;thaumcraft.Thaumcraft.LOGGER.info("BOOK56_UI: {}",name);}}
   if(mc.gui.screen() instanceof ResearchScreen screen&&BookClientScene.ready&&screen.getMenu().validData()){var menu=screen.getMenu();for(int c=1;c<7;c++)BookFlowProbe.check(!menu.categoryUnlocked(c),"Client exposed undiscovered category");if(!book){var recipe=BookRecipes.get("thaumcraft:thaumometer");BookFlowProbe.check(BookRecipes.stack(recipe.getAsJsonArray("grid").get(4)).is(net.minecraft.world.item.Items.GLASS_PANE)&&recipe.get("vis").getAsInt()==20,"Book diagram disagrees with actual pane/cost");book=true;thaumcraft.Thaumcraft.LOGGER.info("BOOK56_CLIENT_BOOK_READY: only Basics, graphical recipe pages and synchronized First Steps requirements");}geometry("book",mc);}
   if(mc.gui.screen() instanceof ArcaneScreen screen&&screen.getMenu().ready()){BookFlowProbe.check(screen.getMenu().cost()==20,"Client thaumometer cost not synchronized");if(!table){table=true;thaumcraft.Thaumcraft.LOGGER.info("BOOK56_CLIENT_TABLE_READY: single native output, exact ingredient icons, 20 vis, no Craft button or chunk label");}geometry("table",mc);}
  }

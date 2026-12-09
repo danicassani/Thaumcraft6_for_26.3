@@ -6,19 +6,19 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crafting.*;
 import thaumcraft.crystals.CrystalAspects;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
     private static final Identifier TEXTURE=Identifier.parse("thaumcraft:textures/gui/arcaneworkbench.png");
     public ArcaneScreen(ArcaneMenu menu,Inventory inventory,Component title){super(menu,inventory,title,190,234);}
-    @SubscribeEvent public static void screens(FMLClientSetupEvent event){event.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(ArcaneContent.MENU.get(),ArcaneScreen::new));}
+    @SubscribeEvent public static void screens(RegisterMenuScreensEvent event){event.register(ArcaneContent.MENU.get(),ArcaneScreen::new);}
     @Override protected void extractLabels(GuiGraphicsExtractor graphics,int mouseX,int mouseY){}
     @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial){
         super.extractBackground(graphics,mouseX,mouseY,partial);

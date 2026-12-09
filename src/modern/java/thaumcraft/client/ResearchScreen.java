@@ -21,10 +21,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crystals.CrystalAspects;
 import thaumcraft.research.AspectCatalog;
@@ -36,7 +36,7 @@ import thaumcraft.research.ResearchMenu;
 import thaumcraft.research.ResearchService;
 import thaumcraft.research.ResearchSounds;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> {
     private static final Identifier FRAME=ResearchLinks.ATLAS;
     private static final Identifier BOOK=ResearchIcons.texture("gui/gui_researchbook");
@@ -75,8 +75,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         Arrays.setAll(cameras,i->new ResearchAtlas.Camera());
     }
 
-    @SubscribeEvent public static void register(FMLClientSetupEvent event){
-        event.enqueueWork(()->net.minecraft.client.gui.screens.MenuScreens.register(ResearchContent.MENU.get(),ResearchScreen::new));
+    @SubscribeEvent public static void register(RegisterMenuScreensEvent event){
+        event.register(ResearchContent.MENU.get(),ResearchScreen::new);
     }
 
     private Component message(String key,Object... values){return Component.translatable("research.thaumcraft."+key,values);}

@@ -19,19 +19,19 @@ import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.equipment.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraftforge.common.util.ForgeSoundType;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.common.util.DeferredSoundType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import thaumcraft.Registrar;
 import thaumcraft.Thaumcraft;
 
 /** Content whose runtime behavior uses ordinary Minecraft blocks/components. */
 public final class SimpleContent {
-    public static final Map<String, RegistryObject<Block>> BLOCKS = new LinkedHashMap<>();
-    public static final Map<String, RegistryObject<Item>> ITEMS = new LinkedHashMap<>();
+    public static final Map<String, DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block>> BLOCKS = new LinkedHashMap<>();
+    public static final Map<String, DeferredHolder<Item, ? extends Item>> ITEMS = new LinkedHashMap<>();
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Thaumcraft.MODID);
-    private static final RegistryObject<SoundEvent> GORE = SOUNDS.register("gore", () -> SoundEvent.createVariableRangeEvent(id("gore")));
+    private static final DeferredHolder<SoundEvent, SoundEvent> GORE = SOUNDS.register("gore", () -> SoundEvent.createVariableRangeEvent(id("gore")));
     private static final TagKey<Item> THAUMIUM_REPAIR = TagKey.create(Registries.ITEM, id("repairs_thaumium"));
     private static final ToolMaterial THAUMIUM_TOOL = new ToolMaterial(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 500, 7.0F, 2.5F, 22, THAUMIUM_REPAIR);
     private static final ArmorMaterial THAUMIUM_ARMOR = new ArmorMaterial(25,
@@ -63,7 +63,7 @@ public final class SimpleContent {
     }
 
     private SimpleContent() {}
-    public static void register(BusGroup bus) { SOUNDS.register(bus); }
+    public static void register(IEventBus bus) { SOUNDS.register(bus); }
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath(Thaumcraft.MODID, name); }
     public static void material(String name) { item(name, Item::new); }
 
@@ -78,7 +78,7 @@ public final class SimpleContent {
     }
 
     public static void block(String name, String kind, String base) {
-        RegistryObject<Block> block = Registrar.BLOCKS.register(name, () -> {
+        DeferredHolder<net.minecraft.world.level.block.Block, ? extends Block> block = Registrar.BLOCKS.register(name, () -> {
             var p = BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id(name))).strength(2.0F, 10.0F).sound(SoundType.STONE);
             if (kind.equals("stone") || kind.equals("metal") || kind.equals("pillar")) p.requiresCorrectToolForDrops();
             if (kind.equals("wood") || kind.equals("log")) p.strength(2.0F, kind.equals("log") ? 5.0F : 2.0F).sound(SoundType.WOOD).ignitedByLava();
@@ -93,7 +93,7 @@ public final class SimpleContent {
             if (kind.equals("plant")) return new SimplePlantBlock(name, p.strength(0.0F).noCollision().noOcclusion().sound(SoundType.GRASS).lightLevel(state -> name.equals("cinderpearl") ? 7 : 6));
             if (kind.equals("rail")) return new PoweredRailBlock(p.strength(0.7F).sound(SoundType.METAL).noCollision(), true) {};
             if (kind.equals("metal")) p.strength(4.0F, 10.0F).sound(SoundType.METAL);
-            if (kind.equals("flesh")) p.strength(0.25F, 2.0F).sound(new ForgeSoundType(0.5F, 1.0F, GORE, GORE, GORE, GORE, GORE));
+            if (kind.equals("flesh")) p.strength(0.25F, 2.0F).sound(new DeferredSoundType(0.5F, 1.0F, GORE, GORE, GORE, GORE, GORE));
             if (name.equals("stone_ancient_rock") || name.equals("stone_ancient_doorway")) p.strength(-1.0F, 10.0F).noLootTable();
             if (name.equals("stone_eldritch_tile")) p.strength(15.0F, 1000.0F);
             return new Block(p);

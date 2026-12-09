@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import thaumcraft.aura.AuraManager;
 
 public final class AuraDeviceBlock extends Block implements EntityBlock {
@@ -41,8 +41,8 @@ public final class AuraDeviceBlock extends Block implements EntityBlock {
         var level = context.getLevel(); var pos = context.getClickedPos(); var facing = context.getClickedFace();
         if (kind == Kind.GENERATOR) for (var side : Direction.values()) {
             if (!level.hasChunkAt(pos.relative(side))) continue;
-            var tile = level.getBlockEntity(pos.relative(side));
-            if (tile != null && tile.getCapability(ForgeCapabilities.ENERGY, side.getOpposite()).map(net.minecraftforge.energy.IEnergyStorage::canReceive).orElse(false)) { facing = side; break; }
+            var receiver = level.getCapability(Capabilities.Energy.BLOCK, pos.relative(side), side.getOpposite());
+            if (receiver != null && !(receiver instanceof VisGeneratorEntity) && receiver.getCapacityAsLong() > 0) { facing = side; break; }
         }
         return defaultBlockState().setValue(FACING, facing).setValue(POWERED, level.hasNeighborSignal(pos));
     }
@@ -73,7 +73,7 @@ public final class AuraDeviceBlock extends Block implements EntityBlock {
         if (kind == Kind.PEDESTAL && level.getBlockEntity(pos) instanceof RechargePedestalEntity pedestal) return pedestal.interact(player, InteractionHand.MAIN_HAND);
         if (level instanceof ServerLevel server) {
             if (level.getBlockEntity(pos) instanceof VisGeneratorEntity generator)
-                player.sendSystemMessage(Component.translatable("block.thaumcraft.vis_generator.read", generator.getEnergyStored(), state.getValue(POWERED) ? Component.translatable("device.thaumcraft.disabled") : Component.translatable("device.thaumcraft.enabled")));
+                player.sendSystemMessage(Component.translatable("block.thaumcraft.vis_generator.read", generator.getAmountAsInt(), state.getValue(POWERED) ? Component.translatable("device.thaumcraft.disabled") : Component.translatable("device.thaumcraft.enabled")));
             else if (kind == Kind.DIOPTRA) {
                 if (level.getBlockEntity(pos) instanceof DioptraEntity dioptra) dioptra.scan();
                 var cell = AuraManager.get(server, pos);

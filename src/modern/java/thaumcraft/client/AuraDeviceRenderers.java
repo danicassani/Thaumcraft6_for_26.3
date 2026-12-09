@@ -17,20 +17,20 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.crystals.CrystalAspects;
 import thaumcraft.crystals.CrystalContent;
 import thaumcraft.devices.*;
 
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = Thaumcraft.MODID, value = Dist.CLIENT)
 public final class AuraDeviceRenderers {
     private AuraDeviceRenderers() {}
-    @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Block event) {
+    @SubscribeEvent public static void colors(RegisterColorHandlersEvent.BlockTintSources event) {
         CrystalContent.BLOCKS.forEach((aspect, block) -> event.register(List.of(BlockTintSources.constant(0xFF000000 | CrystalAspects.COLORS.get(aspect))), block.get()));
         event.register(List.of(BlockTintSources.grassBlock()), DeviceContent.GRASS.get());
     }

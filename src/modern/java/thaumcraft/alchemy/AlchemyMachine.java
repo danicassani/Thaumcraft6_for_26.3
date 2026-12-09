@@ -1,5 +1,12 @@
 package thaumcraft.alchemy;
 
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import thaumcraft.transfer.FluidTank;
 import com.mojang.serialization.*;
 import java.util.*;
 import net.minecraft.core.*;
@@ -22,12 +29,9 @@ import net.minecraft.world.level.storage.loot.*;
 import net.minecraft.world.level.storage.loot.parameters.*;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.*;
-import net.minecraftforge.fluids.capability.*;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import thaumcraft.transfer.ItemSlot;
 import thaumcraft.aura.AuraManager;
 import thaumcraft.crystals.CrystalAspects;
 import thaumcraft.research.*;
@@ -48,13 +52,24 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
     private boolean braced;
     public boolean braced(){return jar()&&braced;}
     public InteractionResult brace(Player p,InteractionHand hand){if(!jar())return InteractionResult.PASS;if(level.isClientSide())return InteractionResult.SUCCESS;if(!valid(p)||!supported()||!p.mayBuild()||braced)return InteractionResult.FAIL;braced=true;if(!p.getAbilities().instabuild)p.getItemInHand(hand).shrink(1);changed();level.playSound(null,worldPosition,net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE,net.minecraft.sounds.SoundSource.BLOCKS,.5F,1.4F);return InteractionResult.SUCCESS;}
-    public final FluidTank water=new FluidTank(1000,s->s.getFluid()==Fluids.WATER){
-        @Override public int fill(FluidStack s,FluidAction a){return supported()?super.fill(s,a):0;}
-        @Override public FluidStack drain(int max,FluidAction a){return supported()?super.drain(max,a):FluidStack.EMPTY;}
-        @Override protected void onContentsChanged(){changed();}
+    public final FluidTank water = new FluidTank(1000, stack -> stack.getFluid() == Fluids.WATER) {
+        @Override public boolean isValid(int slot, FluidResource resource) {
+            return supported() && !isRemoved() && super.isValid(slot, resource);
+        }
+        @Override public int extract(int slot, FluidResource resource, int amount, TransactionContext tx) {
+            return supported() && !isRemoved() ? super.extract(slot, resource, amount, tx) : 0;
+        }
+        @Override protected void onContentsChanged() { changed(); }
     };
-    private LazyOptional<IFluidHandler> fluid=LazyOptional.of(()->water);
-    private LazyOptional<IItemHandler> input=LazyOptional.of(()->handler(0)),fuel=LazyOptional.of(()->handler(1)),output=LazyOptional.of(()->handler(2));
+
+    private final ItemSlot ingredients = slot(0,
+            item -> level instanceof ServerLevel server && !AspectResolver.item(server, item).isEmpty(), item -> false);
+    private final ItemSlot fuelItems = slot(1, item -> fuelTime(item) > 0, item -> fuelTime(item) <= 0);
+    private final ItemSlot remainders = slot(2, item -> false, item -> true);
+    private final ResourceHandler<ItemResource> itemStorage = new CombinedResourceHandler<>(ingredients, fuelItems, remainders);
+    private final ResourceHandler<ItemResource> inputFace = sidedItems(0, false);
+    private final ResourceHandler<ItemResource> fuelFace = sidedItems(1, false);
+    private final ResourceHandler<ItemResource> outputFace = sidedItems(-1, true);
     public AlchemyMachine(BlockPos pos,BlockState state){super(AlchemyContent.TYPE.get(),pos,state);}
     public AlchemyBlock.Kind kind(){return ((AlchemyBlock)getBlockState().getBlock()).kind;}
     public boolean supported(){return unsupported==null&&unsupportedFilter==null;}
@@ -127,7 +142,7 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
                 CrucibleEffects.splash(server,worldPosition,waterSurface(),true);
                 nextCraftEffect=server.getGameTime()+4;
             }
-            aspects=next;water.drain(50,IFluidHandler.FluidAction.EXECUTE);stack.shrink(1);ResearchService.recordCraft(player,result);eject(result);decay=-250;changed();return true;
+            aspects=next;water.drain(50);stack.shrink(1);ResearchService.recordCraft(player,result);eject(result);decay=-250;changed();return true;
         }
         // A fully prepared but research-locked catalyst is kept rather than silently destroyed.
         if(!matching.isEmpty())return false;
@@ -161,7 +176,7 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
         if(held.is(AlchemyContent.PHIAL.get())&&kind()!=AlchemyBlock.Kind.CRUCIBLE)return phial(p,hand);
         if(level.isClientSide())return InteractionResult.SUCCESS;if(!valid(p)||!supported())return InteractionResult.FAIL;
         if(kind()==AlchemyBlock.Kind.CRUCIBLE){
-            if(held.is(Items.WATER_BUCKET)){if(water.getFluidAmount()>=1000)return InteractionResult.FAIL;water.fill(new FluidStack(Fluids.WATER,1000),IFluidHandler.FluidAction.EXECUTE);if(!p.getAbilities().instabuild)p.setItemInHand(hand,new ItemStack(Items.BUCKET));return InteractionResult.SUCCESS;}
+            if(held.is(Items.WATER_BUCKET)){if(water.getFluidAmount()>=1000)return InteractionResult.FAIL;water.fill(new FluidStack(Fluids.WATER,1000));if(!p.getAbilities().instabuild)p.setItemInHand(hand,new ItemStack(Items.BUCKET));return InteractionResult.SUCCESS;}
             if(held.isEmpty()&&p.isShiftKeyDown()){dump();return InteractionResult.SUCCESS;}
             if(!held.isEmpty()){return process(held,p)?InteractionResult.SUCCESS:InteractionResult.FAIL;}
         }
@@ -186,7 +201,7 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
     @Override public boolean extract(String a,Direction face,boolean simulate){return canOutput(face)&&extractEssence(a,1,simulate);}
     public int fuelTime(ItemStack stack){if(!(level instanceof ServerLevel server)||stack.isEmpty())return 0;
         var context=new LootContext.Builder(new LootParams.Builder(server).withParameter(LootContextParams.BLOCK_STATE,getBlockState()).withParameter(LootContextParams.BLOCK_ENTITY,this).withParameter(LootContextParams.ORIGIN,Vec3.atCenterOf(worldPosition)).withParameter(LootContextParams.CONTAINER,inventory).create(LootContextParamSets.CONTAINER_PROCESS)).create(Optional.empty());
-        int nativeTime=ResolvableInt.getFromItem(stack,DataComponents.COOKING_FUEL,CookingFuel::burnTime,context,0);return Math.clamp(net.minecraftforge.event.ForgeEventFactory.getItemBurnTime(stack,nativeTime,RecipeType.SMELTING),0,1000000);
+        int nativeTime=ResolvableInt.getFromItem(stack,DataComponents.COOKING_FUEL,CookingFuel::burnTime,context,0);return Math.clamp(nativeTime,0,1000000);
     }
     public int needed(){if(!(level instanceof ServerLevel server))return 0;int n=AspectAmounts.total(AspectResolver.item(server,inventory.getItem(0)));return n==0?0:SmelterRules.cookTicks(n,bellows());}
     private boolean canSmelt(){if(!(level instanceof ServerLevel server)||!supported())return false;var source=inventory.getItem(0);var values=AspectResolver.item(server,source);if(values.isEmpty()||total()+AspectAmounts.total(values)>256)return false;var rest=AlchemyContent.remainder(source);var out=inventory.getItem(2);return rest.isEmpty()||out.isEmpty()||ItemStack.isSameItemSameComponents(out,rest)&&out.getCount()+rest.getCount()<=out.getMaxStackSize();}
@@ -211,13 +226,43 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
     @Override public void preRemoveSideEffects(BlockPos pos,BlockState s){super.preRemoveSideEffects(pos,s);if(level instanceof ServerLevel){for(int i=0;i<3;i++)Block.popResource(level,pos,inventory.removeItemNoUpdate(i));if(kind()==AlchemyBlock.Kind.CRUCIBLE)dump();else if(!jar()&&supported()&&total()>0)AuraManager.addFlux((ServerLevel)level,pos,total()*.25F);}}
     @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);out.putBoolean("jar_braced",braced());out.putBoolean("smelter_boost",speedBoost);out.putLong("smelter_processed",processed);out.putLong("smelter_polluted",polluted);out.putLong("smelter_vented",vented);out.store("essentia_filter",Codec.PASSTHROUGH,new Dynamic<>(NbtOps.INSTANCE,unsupportedFilter==null?thaumcraft.essentia.TubeState.FILTER.encodeStart(NbtOps.INSTANCE,filter).getOrThrow():unsupportedFilter));out.store("alchemy",Codec.PASSTHROUGH,unsupported==null?new Dynamic<>(NbtOps.INSTANCE,AlchemyState.CODEC.encodeStart(NbtOps.INSTANCE,snapshot()).getOrThrow()):new Dynamic<>(NbtOps.INSTANCE,unsupported));for(int i=0;i<3;i++)if(!inventory.getItem(i).isEmpty())out.store("slot"+i,ItemStack.CODEC,inventory.getItem(i));}
     @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);braced=jar()&&in.getBooleanOr("jar_braced",false);speedBoost=in.getBooleanOr("smelter_boost",false);processed=Math.max(0,in.getLongOr("smelter_processed",0));polluted=Math.max(0,in.getLongOr("smelter_polluted",0));vented=Math.max(0,in.getLongOr("smelter_vented",0));unsupportedFilter=null;filter="";var rawFilter=in.read("essentia_filter",Codec.PASSTHROUGH);if(rawFilter.isPresent()){Tag t=rawFilter.get().convert(NbtOps.INSTANCE).getValue();var f=thaumcraft.essentia.TubeState.FILTER.parse(NbtOps.INSTANCE,t).result();if(f.isPresent())filter=f.get();else unsupportedFilter=t.copy();}unsupported=null;var raw=in.read("alchemy",Codec.PASSTHROUGH);var state=AlchemyState.EMPTY;if(raw.isPresent()){Tag tag=raw.get().convert(NbtOps.INSTANCE).getValue();var decoded=AlchemyState.CODEC.parse(NbtOps.INSTANCE,tag).result();if(decoded.isPresent())state=decoded.get();else unsupported=tag.copy();}aspects=state.aspects();heat=state.heat();burn=state.burn();burnTotal=state.burnTotal();cook=state.cook();decay=state.decay();water.setFluid(state.water()==0?FluidStack.EMPTY:new FluidStack(Fluids.WATER,state.water()));if((jar()||kind()==AlchemyBlock.Kind.ALEMBIC)&&(aspects.size()>1||total()>capacity())){unsupported=raw.map(d->d.convert(NbtOps.INSTANCE).getValue().copy()).orElse(null);aspects=Map.of();}for(int i=0;i<3;i++)inventory.setItem(i,in.read("slot"+i,ItemStack.CODEC).orElse(ItemStack.EMPTY));cook=state.cook();if(!filter.isEmpty()&&(!aspects.isEmpty()&&!aspects.containsKey(filter)||!(jar()||kind()==AlchemyBlock.Kind.ALEMBIC)))unsupportedFilter=rawFilter.map(d->d.convert(NbtOps.INSTANCE).getValue().copy()).orElse(null);}
-    private IItemHandler handler(int face){return new IItemHandler(){
-        public int getSlots(){return 3;}public ItemStack getStackInSlot(int s){return inventory.getItem(s).copy();}public int getSlotLimit(int s){return 64;}
-        public boolean isItemValid(int s,ItemStack item){return supported()&&((face==0&&s==0&&level instanceof ServerLevel server&&!AspectResolver.item(server,item).isEmpty())||(face==1&&s==1&&fuelTime(item)>0));}
-        public ItemStack insertItem(int s,ItemStack item,boolean simulate){if(s<0||s>2||!isItemValid(s,item)||item.isEmpty())return item;var old=inventory.getItem(s);if(!old.isEmpty()&&!ItemStack.isSameItemSameComponents(old,item))return item;int n=Math.min(item.getCount(),item.getMaxStackSize()-old.getCount());if(n<=0)return item;var rest=item.copy();rest.shrink(n);if(!simulate){if(old.isEmpty())inventory.setItem(s,item.copyWithCount(n));else old.grow(n);inventory.setChanged();}return rest;}
-        public ItemStack extractItem(int s,int n,boolean simulate){if(!supported()||face!=2||s<1||s>2||n<=0||s==1&&fuelTime(inventory.getItem(1))>0)return ItemStack.EMPTY;var out=inventory.getItem(s).copyWithCount(Math.min(n,inventory.getItem(s).getCount()));if(!simulate)inventory.removeItem(s,out.getCount());return out;}
-    };}
-    @Override public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){if(!isRemoved()){if(kind()==AlchemyBlock.Kind.CRUCIBLE&&cap==ForgeCapabilities.FLUID_HANDLER)return fluid.cast();if(kind()==AlchemyBlock.Kind.SMELTER&&cap==ForgeCapabilities.ITEM_HANDLER)return (side==Direction.UP?input:side==Direction.DOWN?output:fuel).cast();}return super.getCapability(cap,side);}
-    @Override public void invalidateCaps(){super.invalidateCaps();fluid.invalidate();input.invalidate();fuel.invalidate();output.invalidate();}
-    @Override public void reviveCaps(){super.reviveCaps();fluid=LazyOptional.of(()->water);input=LazyOptional.of(()->handler(0));fuel=LazyOptional.of(()->handler(1));output=LazyOptional.of(()->handler(2));}
+    private ItemSlot slot(int index, java.util.function.Predicate<ItemStack> accepts,
+                          java.util.function.Predicate<ItemStack> extracts) {
+        return new ItemSlot(() -> inventory.getItem(index), stack -> inventory.getItems().set(index, stack), 64,
+                stack -> supported() && !isRemoved() && accepts.test(stack),
+                stack -> supported() && !isRemoved() && extracts.test(stack), previous -> {
+                    if (index == 0 && !ItemStack.isSameItemSameComponents(previous, inventory.getItem(index))) cook = 0;
+                    inventory.setChanged();
+                });
+    }
+
+    private ResourceHandler<ItemResource> sidedItems(int insertSlot, boolean allowExtract) {
+        return new net.neoforged.neoforge.transfer.DelegatingResourceHandler<ItemResource>(itemStorage) {
+            @Override public boolean isValid(int slot, ItemResource item) {
+                return slot == insertSlot && super.isValid(slot, item);
+            }
+            @Override public int insert(int slot, ItemResource item, int amount, TransactionContext tx) {
+                return slot == insertSlot ? super.insert(slot, item, amount, tx) : 0;
+            }
+            @Override public int insert(ItemResource item, int amount, TransactionContext tx) {
+                return insertSlot < 0 ? 0 : insert(insertSlot, item, amount, tx);
+            }
+            @Override public int extract(int slot, ItemResource item, int amount, TransactionContext tx) {
+                return allowExtract ? super.extract(slot, item, amount, tx) : 0;
+            }
+            @Override public int extract(ItemResource item, int amount, TransactionContext tx) {
+                return allowExtract ? super.extract(item, amount, tx) : 0;
+            }
+        };
+    }
+
+    public ResourceHandler<ItemResource> itemHandler(Direction side) {
+        return !isRemoved() && kind() == AlchemyBlock.Kind.SMELTER
+                ? side == Direction.UP ? inputFace : side == Direction.DOWN ? outputFace : fuelFace
+                : null;
+    }
+
+    public ResourceHandler<FluidResource> fluidHandler(Direction side) {
+        return !isRemoved() && kind() == AlchemyBlock.Kind.CRUCIBLE ? water : null;
+    }
 }

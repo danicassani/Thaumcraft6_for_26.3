@@ -7,20 +7,19 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 /** Opt-in scene; all interactions come from the native client, never from observe(). */
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class InteractableScanScene {
  static ServerPlayer actor;static int ticks;static volatile String phase="";static boolean reported,opened;
  public static volatile boolean ready;
  static final BlockPos P=new BlockPos(58008,180,8),TARGET=P.offset(0,0,3);
  static String request(){try{return Files.readString(Path.of("../work/scan78-phase")).trim();}catch(Exception e){return "chest";}}
- @SubscribeEvent public static void login(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("interactable-client")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){if(actor==null)return;var l=actor.level();if(++ticks<60)return;
-  if(!ready){e.server().tickRateManager().setFrozen(false);l.getChunkAt(P);for(int x=-4;x<=4;x++)for(int z=-2;z<=8;z++){l.setBlockAndUpdate(P.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());for(int y=0;y<4;y++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}ready=true;}
+ @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e){if(System.getProperty("thaumcraft.bookProbe","").equals("interactable-client")&&e.getEntity() instanceof ServerPlayer p)actor=p;}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){if(actor==null)return;var l=actor.level();if(++ticks<60)return;
+  if(!ready){e.getServer().tickRateManager().setFrozen(false);l.getChunkAt(P);for(int x=-4;x<=4;x++)for(int z=-2;z<=8;z++){l.setBlockAndUpdate(P.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());for(int y=0;y<4;y++)l.setBlockAndUpdate(P.offset(x,y,z),Blocks.AIR.defaultBlockState());}ready=true;}
   String next=request();if(!phase.equals(next)){
    phase=next;reported=false;actor.closeContainer();actor.stopUsingItem();actor.getInventory().clearContent();actor.setGameMode(GameType.SURVIVAL);actor.setHealth(actor.getMaxHealth());actor.getAbilities().invulnerable=true;actor.onUpdateAbilities();actor.setNoGravity(true);
    boolean off=phase.equals("offhand");actor.setItemInHand(off?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND,new ItemStack(ResearchContent.METER.get()));if(!off)actor.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.GLASS_PANE));

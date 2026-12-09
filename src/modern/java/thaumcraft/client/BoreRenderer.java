@@ -5,13 +5,13 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import thaumcraft.bore.*;
 /** Original TC6 boxes, UV coordinates and texture. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class BoreRenderer extends MobRenderer<ArcaneBore,LivingEntityRenderState,BoreRenderer.Model> {
  static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.parse("thaumcraft:arcane_bore"),"main");
  public BoreRenderer(EntityRendererProvider.Context c){super(c,new Model(c.bakeLayer(LAYER)),.45F);}

@@ -1,14 +1,15 @@
 package thaumcraft.research;
 
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.SimpleChannel;
 
 /** Transient notices for committed gameplay rewards. The saved knowledge remains authoritative. */
 public final class ResearchFeedback {
@@ -22,39 +23,15 @@ public final class ResearchFeedback {
         }
     }
 
-    private record Report(List<Notice> notices) {}
+    private record Report(List<Notice> notices) implements CustomPacketPayload {
+        public static final Type<Report> TYPE = new Type<>(Identifier.fromNamespaceAndPath("thaumcraft", "research_feedback"));
+        @Override public Type<Report> type() { return TYPE; }
+}
     private static final int LIMIT = 64;
-    private static final SimpleChannel CHANNEL = ChannelBuilder.named("thaumcraft:research_feedback")
-        .networkProtocolVersion(1).simpleChannel();
     private static final ArrayDeque<Notice> client = new ArrayDeque<>();
 
     private ResearchFeedback() {}
 
-    public static void register() {
-        CHANNEL.messageBuilder(Report.class, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder((report, buf) -> {
-                buf.writeVarInt(report.notices().size());
-                for (var notice : report.notices()) {
-                    buf.writeEnum(notice.kind());
-                    buf.writeVarInt(notice.index());
-                    buf.writeVarInt(notice.amount());
-                }
-            })
-            .decoder(buf -> {
-                int size = buf.readVarInt();
-                if (size < 1 || size > LIMIT) throw new IllegalArgumentException("Invalid research report size");
-                var notices = new ArrayList<Notice>(size);
-                for (int i = 0; i < size; i++)
-                    notices.add(new Notice(buf.readEnum(Kind.class), buf.readVarInt(), buf.readVarInt()));
-                return new Report(List.copyOf(notices));
-            })
-            .consumerMainThread((report, context) -> {
-                for (var notice : report.notices()) {
-                    if (client.size() == LIMIT) client.removeFirst();
-                    client.addLast(notice);
-                }
-            }).add().build();
-    }
 
     public static Notice poll() { return client.pollFirst(); }
     public static void clear() { client.clear(); }
@@ -64,7 +41,7 @@ public final class ResearchFeedback {
         var notices = between(previous, next);
         for (int i = 0; i < notices.size(); i += LIMIT) {
             var batch = notices.subList(i, Math.min(i + LIMIT, notices.size()));
-            CHANNEL.send(new Report(batch), PacketDistributor.PLAYER.with(server));
+            PacketDistributor.sendToPlayer(server, new Report(batch));
         }
     }
 
@@ -93,5 +70,28 @@ public final class ResearchFeedback {
             }
         }
         return List.copyOf(notices);
+    }
+    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToClient(Report.TYPE, StreamCodec.ofMember((report, buf) -> {
+                buf.writeVarInt(report.notices().size());
+                for (var notice : report.notices()) {
+                    buf.writeEnum(notice.kind());
+                    buf.writeVarInt(notice.index());
+                    buf.writeVarInt(notice.amount());
+                }
+            }, buf -> {
+                int size = buf.readVarInt();
+                if (size < 1 || size > LIMIT) throw new IllegalArgumentException("Invalid research report size");
+                var notices = new ArrayList<Notice>(size);
+                for (int i = 0; i < size; i++)
+                    notices.add(new Notice(buf.readEnum(Kind.class), buf.readVarInt(), buf.readVarInt()));
+                return new Report(List.copyOf(notices));
+            }), (report, context) -> {
+                for (var notice : report.notices()) {
+                    if (client.size() == LIMIT) client.removeFirst();
+                    client.addLast(notice);
+                }
+            });
     }
 }

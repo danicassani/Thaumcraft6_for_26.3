@@ -8,14 +8,14 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.rifts.*;
 
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class FluxRiftRenderer extends EntityRenderer<FluxRiftEntity,FluxRiftRenderer.State> {
     public static final class State extends EntityRenderState { List<RiftShape.Point> points=List.of();boolean collapse,advanced;float stability; }
     public FluxRiftRenderer(EntityRendererProvider.Context context){super(context);}

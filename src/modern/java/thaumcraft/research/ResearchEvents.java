@@ -1,10 +1,10 @@
 package thaumcraft.research;
 
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.*;
+import net.neoforged.neoforge.event.entity.player.*;
 import thaumcraft.config.ThaumcraftConfig;
 import thaumcraft.crystals.CrystalContent;
 
@@ -12,14 +12,13 @@ public final class ResearchEvents {
     private ResearchEvents(){}
     public static void register(){
         KnowledgeStore.register();
-        ResearchFeedback.register();
         ScanInspection.register();
         InventoryInspection.register();
         ResearchCommands.register();
-        PlayerEvent.ItemCraftedEvent.BUS.addListener(event->ResearchService.recordCraft(event.getEntity(),event.getCrafting()));
-        PlayerWakeUpEvent.BUS.addListener(event->{var player=event.getEntity();if(!player.level().isClientSide()&&ResearchService.knows(player,"!gotcrystals")&&!ResearchService.knows(player,"!gotdream"))dream(player);});
-        TickEvent.PlayerTickEvent.Post.BUS.addListener(event->{
-            if(!(event.player() instanceof ServerPlayer player)||player.tickCount%20!=0)return;
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.ItemCraftedEvent.class, event->ResearchService.recordCraft(event.getEntity(),event.getCrafting()));
+        NeoForge.EVENT_BUS.addListener(PlayerWakeUpEvent.class, event->{var player=event.getEntity();if(!player.level().isClientSide()&&ResearchService.knows(player,"!gotcrystals")&&!ResearchService.knows(player,"!gotdream"))dream(player);});
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, event->{
+            if(!(event.getEntity() instanceof ServerPlayer player)||player.tickCount%20!=0)return;
             var state=ResearchService.state(player);if(state==null)return;var next=craftingKnowledge(player,movementKnowledge(player,state));
             next=ResearchDiscovery.reconcile(next,thaumcraft.persistence.PlayerWarpStore.read(player).result().map(w->w.permanent()+w.normal()>0).orElse(false));
             boolean crystal=false;for(int i=0;i<player.getInventory().getContainerSize();i++)if(player.getInventory().getItem(i).is(CrystalContent.ESSENCE.get())){crystal=true;break;}

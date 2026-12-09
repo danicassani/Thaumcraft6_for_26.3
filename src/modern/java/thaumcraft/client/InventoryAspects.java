@@ -10,21 +10,20 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.crystals.CrystalAspects;
 import thaumcraft.research.InventoryInspection;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class InventoryAspects {
  private static Object world;private static ItemStack hovered=ItemStack.EMPTY;private static int token,requested=-100,slot=-1,container=-1;private static InventoryInspection.Reply reply,lastUpdate;
  private static void reset(){world=null;hovered=ItemStack.EMPTY;reply=null;lastUpdate=null;slot=-1;container=-1;requested=-100;token++;InventoryInspection.clear();}
  @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){reset();}
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){var mc=Minecraft.getInstance();if(world!=mc.level){reset();world=mc.level;}if(mc.player==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?>)){hovered=ItemStack.EMPTY;reply=null;}}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){var mc=Minecraft.getInstance();if(world!=mc.level){reset();world=mc.level;}if(mc.player==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?>)){hovered=ItemStack.EMPTY;reply=null;}}
  @SubscribeEvent public static void factories(RegisterClientTooltipComponentFactoriesEvent e){e.register(Row.class,r->r);}
- @SubscribeEvent public static void gather(RenderTooltipEvent.GatherComponents e){var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen))return;var under=screen.getSlotUnderMouse();var stack=e.getItemStack();if(under==null||stack.isEmpty()||!ItemStack.isSameItemSameComponents(stack,under.getItem()))return;
+ @SubscribeEvent public static void gather(RenderTooltipEvent.GatherComponents e){var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen))return;var under=screen.getHoveredSlot();var stack=e.getItemStack();if(under==null||stack.isEmpty()||!ItemStack.isSameItemSameComponents(stack,under.getItem()))return;
   int now=mc.player.tickCount;boolean changed=slot!=under.index||container!=screen.getMenu().containerId||!ItemStack.isSameItemSameComponents(hovered,stack);
   if(changed||now-requested>=20){hovered=stack.copyWithCount(1);slot=under.index;container=screen.getMenu().containerId;requested=now;if(changed)reply=null;InventoryInspection.request(++token,container,slot);}
   var update=InventoryInspection.received();if(update!=null&&update!=lastUpdate&&update.token()==token){lastUpdate=update;if(ItemStack.isSameItemSameComponents(hovered,InventoryInspection.item(update,mc.level.registryAccess())))reply=update;}

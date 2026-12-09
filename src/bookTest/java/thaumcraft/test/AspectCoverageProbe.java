@@ -4,11 +4,11 @@ import java.util.*;
 import com.google.gson.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.*;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.alchemy.AspectResolver;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class AspectCoverageProbe {
  @SubscribeEvent public static void start(ServerStartedEvent e){
   String mode=System.getProperty("thaumcraft.bookProbe","");if(!mode.equals("aspect-audit")&&!mode.equals("aspect-coverage"))return;

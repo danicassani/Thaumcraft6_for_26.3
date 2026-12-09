@@ -6,16 +6,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.crystals.CrystalAspects;
 import thaumcraft.research.*;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ThaumometerSight {
     private static ScanInspection.Snapshot received;
     private static int receivedTick;
@@ -31,7 +30,7 @@ public final class ThaumometerSight {
         sparkles.clear();
         sparkling=null;
     }
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();var p=mc.player;
         if(p==null||mc.level==null||!p.isAlive()||p.isSpectator()||!ScanTarget.holdingMeter(p)){reset();return;}
         if(world!=mc.level){reset();world=mc.level;}

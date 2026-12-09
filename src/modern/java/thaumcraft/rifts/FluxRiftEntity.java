@@ -81,7 +81,7 @@ public final class FluxRiftEntity extends Entity {
             var seed=thaumcraft.taint.TaintWorld.spawnSeed(server,p,true,size());if(seed==null)return false;
             AuraManager.addFlux(server,blockPosition(),size()/2);discard();return true;
         }
-        if(event==RiftEvents.Kind.EXHAUST){boolean changed=false;for(var e:server.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(16)))if(!(e instanceof Player p&&(p.isCreative()||p.isSpectator()))){e.addEffect(new net.minecraft.world.effect.MobEffectInstance(thaumcraft.taint.TaintContent.INFECTIOUS.getHolder().orElseThrow(),3000,2));changed=true;}if(changed)setStability(stability()+10);return changed;}
+        if(event==RiftEvents.Kind.EXHAUST){boolean changed=false;for(var e:server.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(16)))if(!(e instanceof Player p&&(p.isCreative()||p.isSpectator()))){e.addEffect(new net.minecraft.world.effect.MobEffectInstance(thaumcraft.taint.TaintContent.INFECTIOUS,3000,2));changed=true;}if(changed)setStability(stability()+10);return changed;}
         if(event==RiftEvents.Kind.CLOUD){var target=server.getNearestPlayer(this,16);if(target==null||target.isSpectator())return false;var at=target.position().add(0,target.getBbHeight()*.5,0);if(!server.hasChunkAt(BlockPos.containing(at)))return false;if(server.getEntitiesOfClass(RiftCloud.class,new AABB(blockPosition()).inflate(32)).size()>=16)return false;int low=Math.min(size()/2,30),high=Math.min(size(),120);int seconds=RiftEvents.seconds(size(),low+random.nextInt(high-low+1));var cloud=new RiftCloud(RiftContent.CLOUD.get(),server);cloud.configure(server,at,1+random.nextInt(3),seconds);return server.addFreshEntity(cloud);}
         if(event==RiftEvents.Kind.COLLAPSE){beginCollapse();return true;}return false;
     }
@@ -98,7 +98,7 @@ public final class FluxRiftEntity extends Entity {
         var band=RiftCollapse.stability(stability());
         for(var e:level.getEntitiesOfClass(LivingEntity.class,new AABB(position(),position()).inflate(32),e->e.isAlive()&&!e.isSpectator())) {
             double distance=distanceToSqr(e);
-            if(band==RiftCollapse.Stability.VERY_UNSTABLE){int n=RiftCollapse.exposure(distance,120);if(n>0)e.addEffect(new net.minecraft.world.effect.MobEffectInstance(thaumcraft.taint.TaintContent.DISEASE.getHolder().orElseThrow(),n*20));}
+            if(band==RiftCollapse.Stability.VERY_UNSTABLE){int n=RiftCollapse.exposure(distance,120);if(n>0)e.addEffect(new net.minecraft.world.effect.MobEffectInstance(thaumcraft.taint.TaintContent.DISEASE,n*20));}
             if(band==RiftCollapse.Stability.VERY_UNSTABLE||band==RiftCollapse.Stability.UNSTABLE){int n=RiftCollapse.exposure(distance,300);if(n>0)e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS,n*20));}
             if(band!=RiftCollapse.Stability.VERY_STABLE&&e instanceof net.minecraft.server.level.ServerPlayer p){int n=RiftCollapse.exposure(distance,25);if(n>0)thaumcraft.infusion.CuriosityContent.warp(p,0,n,n);}
         }

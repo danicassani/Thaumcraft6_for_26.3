@@ -42,7 +42,7 @@ public final class InfusionMishaps {
             case ZAP_ONE,ZAP_ALL,HARM_ONE,HARM_ALL->{
                 if(ThaumcraftConfig.wussMode.get())break;
                 var targets=level.getEntitiesOfClass(LivingEntity.class,area,e->e.isAlive()&&!(e instanceof net.minecraft.world.entity.player.Player p&&(p.isCreative()||p.isSpectator()))).stream().sorted(Comparator.comparingInt(LivingEntity::getId)).toList();
-                for(var target:targets){arc(level,matrix,target.blockPosition());if(kind==Kind.ZAP_ONE||kind==Kind.ZAP_ALL)target.hurtServer(level,level.damageSources().magic(),4+level.getRandom().nextInt(4));else{boolean disease=level.getRandom().nextBoolean();target.addEffect(new MobEffectInstance((disease?TaintContent.DISEASE:TaintContent.EXHAUST).getHolder().orElseThrow(),disease?120:2400,0,!disease,true));}if(kind==Kind.ZAP_ONE||kind==Kind.HARM_ONE)break;}
+                for(var target:targets){arc(level,matrix,target.blockPosition());if(kind==Kind.ZAP_ONE||kind==Kind.ZAP_ALL)target.hurtServer(level,level.damageSources().magic(),4+level.getRandom().nextInt(4));else{boolean disease=level.getRandom().nextBoolean();target.addEffect(new MobEffectInstance((disease?TaintContent.DISEASE:TaintContent.EXHAUST),disease?120:2400,0,!disease,true));}if(kind==Kind.ZAP_ONE||kind==Kind.HARM_ONE)break;}
             }
             case EXPLOSION->{if(!ThaumcraftConfig.wussMode.get())level.explode(null,matrix.getX()+.5,matrix.getY()+.5,matrix.getZ()+.5,1.5F+level.getRandom().nextFloat(),Level.ExplosionInteraction.NONE);}
         }

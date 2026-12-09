@@ -3,12 +3,12 @@ import java.util.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.*;
 import thaumcraft.crystals.CrystalContent;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class InventoryAspectProbe {
  @SubscribeEvent public static void start(ServerStartedEvent e){if(!System.getProperty("thaumcraft.bookProbe","").equals("inventory-aspects"))return;var l=e.getServer().overworld();e.getServer().tickRateManager().setFrozen(true);
  Player p=new Player(l,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"TooltipAspects")){public GameType gameMode(){return GameType.SURVIVAL;}};

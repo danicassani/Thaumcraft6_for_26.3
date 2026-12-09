@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 final class AspectSupplementTest {
- private static JsonObject read(String file)throws Exception{return JsonParser.parseString(Files.readString(Path.of(file))).getAsJsonObject();}
+ private static JsonObject read(String file)throws Exception{return JsonParser.parseString(Files.readString(Path.of(System.getProperty("thaumcraft.testProjectDir", "."), file))).getAsJsonObject();}
  private static JsonObject supplement()throws Exception{return read("src/modern/resources/assets/thaumcraft/knowledge/aspect-supplement.json");}
  @Test void definitionsUseRealAspectsAndSafeAmounts()throws Exception{
   var known=read("tools/crystal_aspects.json");var original=read("src/modern/resources/assets/thaumcraft/knowledge/aspects.json");

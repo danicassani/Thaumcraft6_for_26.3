@@ -6,18 +6,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.test.*;
 import thaumcraft.alchemy.*;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class WaterClientProof {
  static boolean rendered,scanned,menu;static int wait;
  static void check(boolean v,String reason){if(!v)throw new AssertionError(reason);}
  static AlchemyRenderer.State state(Minecraft mc,net.minecraft.core.BlockPos pos){var m=(AlchemyMachine)mc.level.getBlockEntity(pos);var renderer=(AlchemyRenderer)(Object)mc.getBlockEntityRenderDispatcher().getRenderer(m);var s=renderer.createRenderState();renderer.extractRenderState(m,s,0,mc.player.position(),null);return s;}
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("water-client"))return;var mc=Minecraft.getInstance();
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e){if(!System.getProperty("thaumcraft.bookProbe","").equals("water-client"))return;var mc=Minecraft.getInstance();
   if(rendered&&scanned&&mc.level==null&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen&&!menu){menu=true;thaumcraft.Thaumcraft.LOGGER.info("WATER80_CLIENT_MENU_READY");}
   if(!WaterClientScene.ready||mc.player==null||mc.level==null)return;
   if(WaterClientScene.phase.equals("crucibles")&&!rendered&&++wait>40&&mc.level.getBlockEntity(WaterClientScene.C.east(4)) instanceof AlchemyMachine){

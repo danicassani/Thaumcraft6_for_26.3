@@ -113,7 +113,7 @@ for wood,chance in [('greatwood',8),('silverwood',64)]:
   save(DATA/f'loot_table/blocks/{n}.json',loot)
  save(DATA/f'worldgen/feature/{wood}.json',{'type':'thaumcraft:special_tree','silverwood':wood=='silverwood'})
  save(DATA/f'worldgen/placed_feature/{wood}.json',{'feature':'thaumcraft:'+wood,'placement':[{'type':'minecraft:rarity_filter','chance':chance},{'type':'minecraft:in_square'},{'type':'minecraft:heightmap','heightmap':'WORLD_SURFACE_WG'},{'type':'minecraft:biome'}]})
- save(DATA/f'forge/biome_modifier/{wood}.json',{'type':'forge:add_features','biomes':'#minecraft:is_forest','features':['thaumcraft:'+wood],'step':'vegetal_decoration'})
+ save(DATA/f'neoforge/biome_modifier/{wood}.json',{'type':'neoforge:add_features','biomes':'#minecraft:is_forest','features':['thaumcraft:'+wood],'step':'vegetal_decoration'})
 for tag,names in [('saplings',['sapling_greatwood','sapling_silverwood']),('leaves',['leaves_greatwood','leaves_silverwood'])]:
  for registry in ['block','item']:
   p=DATA.parent/f'minecraft/tags/{registry}/{tag}.json';v=json.loads(p.read_text()) if p.exists() else {'replace':False,'values':[]};v['values']=list(dict.fromkeys(v['values']+['thaumcraft:'+n for n in names]));save(p,v)

@@ -7,12 +7,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.*;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID)
+@EventBusSubscriber(modid = Thaumcraft.MODID)
 public final class LuminousContentProbe {
     private LuminousContentProbe() {}
     @SubscribeEvent public static void started(ServerStartedEvent event) {

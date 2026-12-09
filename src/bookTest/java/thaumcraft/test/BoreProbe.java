@@ -12,18 +12,18 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.bore.*;
 import thaumcraft.aura.*;
 import thaumcraft.research.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class BoreProbe {
  static final BlockPos P=new BlockPos(64008,190,8);static boolean cancel;
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
- @SubscribeEvent public static void deny(BlockEvent.BreakEvent e){if(cancel&&e.getPos().closerThan(P,30))e.setResult(net.minecraftforge.common.util.Result.DENY);}
+ @SubscribeEvent public static void deny(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(cancel&&e.getPos().closerThan(P,30))e.setCanceled(true);}
  static void ticks(ArcaneBore b,int n){for(int i=0;i<n;i++)b.tick();}
  static int count(Container c,Item item){int n=0;for(int i=0;i<c.getContainerSize();i++)if(c.getItem(i).is(item))n+=c.getItem(i).getCount();return n;}
  static ArcaneBore bore(ServerLevel l,Player p){var b=new ArcaneBore(BoreContent.TYPE.get(),l);b.setPos(P.getX()+.5,P.getY(),P.getZ()+.5);b.setNoGravity(true);b.configure(p.getUUID(),Direction.SOUTH);b.tool.setItem(0,new ItemStack(Items.DIAMOND_PICKAXE));return b;}
@@ -37,5 +37,5 @@ public final class BoreProbe {
   b.tool.setItem(0,new ItemStack(Items.DIAMOND_PICKAXE));l.setBlockAndUpdate(at,Blocks.CHEST.defaultBlockState());((ChestBlockEntity)l.getBlockEntity(at)).setItem(0,new ItemStack(Items.EMERALD,7));var oldItem=new net.minecraft.world.entity.item.ItemEntity(l,at.getX()+.5,at.getY()+1,at.getZ()+.5,new ItemStack(Items.GOLD_INGOT,5));oldItem.setNoGravity(true);l.addFreshEntity(oldItem);ticks(b,700);check(count(chest,Items.EMERALD)==7&&oldItem.isAlive()&&oldItem.getItem().getCount()==5,"Container contents lost/duplicated or pre-existing player item absorbed");
   clean(l);b=bore(l,p);AuraData.get(l).put(AuraCell.key(P.getX()>>4,P.getZ()>>4),new AuraCell(200,0,0));l.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());ticks(b,700);check(l.getBlockState(at).is(Blocks.STONE)&&b.charge()==0,"Zero-vis bore mined for free");l.setBlockAndUpdate(P,thaumcraft.content.SimpleContent.BLOCKS.get("activator_rail").get().defaultBlockState());check(l.getBlockState(P).hasProperty(PoweredRailBlock.POWERED),"Arcane rail missing power property");b.tool.setItem(0,new ItemStack(Items.DIAMOND_PICKAXE));AuraData.get(l).put(AuraCell.key(P.getX()>>4,P.getZ()>>4),new AuraCell(200,200,0));l.setBlockAndUpdate(P.east(),Blocks.REDSTONE_BLOCK.defaultBlockState());check(l.getBlockState(P).getValue(PoweredRailBlock.POWERED),"Physical redstone did not power the arcane rail");ticks(b,600);check(l.getBlockState(at).is(Blocks.STONE),"Powered arcane rail failed to stop bore");l.setBlockAndUpdate(P.east(),Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(P.below().west(),Blocks.AIR.defaultBlockState());check(!l.getBlockState(P).getValue(PoweredRailBlock.POWERED),"Arcane rail did not lose physical power");ticks(b,600);check(l.getBlockState(at).isAir(),"Inactive arcane rail failed to start bore");thaumcraft.Thaumcraft.LOGGER.info("BORE64_INFUSION_CONTAINER_VIS_RAIL_OK");
  }
- @SubscribeEvent public static void start(ServerStartedEvent e){if(!System.getProperty("thaumcraft.bookProbe","").equals("bore"))return;var l=e.getServer().overworld();e.getServer().tickRateManager().setFrozen(true);var p=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.randomUUID(),"BoreProof"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};p.setPos(Vec3.atCenterOf(P.west(4)));p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);new net.minecraft.server.network.ServerGamePacketListenerImpl(e.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};l.players().add(p);try{run(l,p);}finally{l.players().remove(p);}thaumcraft.Thaumcraft.LOGGER.info("BORE64_NATIVE_OK");e.getServer().halt(false);}
+ @SubscribeEvent public static void start(ServerStartedEvent e){if(!System.getProperty("thaumcraft.bookProbe","").equals("bore"))return;var l=e.getServer().overworld();e.getServer().tickRateManager().setFrozen(true);var p=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.randomUUID(),"BoreProof"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};p.setPos(Vec3.atCenterOf(P.west(4)));p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);new net.minecraft.server.network.ServerGamePacketListenerImpl(e.getServer(),new thaumcraft.test.ProbeConnection(),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};l.players().add(p);try{run(l,p);}finally{l.players().remove(p);}thaumcraft.Thaumcraft.LOGGER.info("BORE64_NATIVE_OK");e.getServer().halt(false);}
 }

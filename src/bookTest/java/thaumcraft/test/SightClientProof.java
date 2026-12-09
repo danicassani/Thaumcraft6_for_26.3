@@ -3,20 +3,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.aura.AuraNetwork;
 import thaumcraft.research.*;
 import thaumcraft.client.ScanSparkleParticle;
 import thaumcraft.client.ThaumometerSight;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class SightClientProof {
  static boolean unseen,known,block,mob,aura;
  static int awayTicks,thirdPersonTicks;
  static final Set<String> lit=new HashSet<>();
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post e) throws ReflectiveOperationException{
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) throws ReflectiveOperationException{
   if(!System.getProperty("thaumcraft.bookProbe","").equals("sight-client")||!SightClientScene.ready)return;
   var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return;
   var sample=AuraNetwork.clientSnapshot();

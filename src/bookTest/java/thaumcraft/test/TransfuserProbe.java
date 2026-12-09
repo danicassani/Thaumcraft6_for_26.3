@@ -12,13 +12,13 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.alchemy.*;
 import thaumcraft.essentia.*;
 import thaumcraft.mirrors.*;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class TransfuserProbe {
  public static final BlockPos P=new BlockPos(67008,160,8),SAVED=P.east(64);static final Set<BlockPos> placed=new HashSet<>();
  public static void check(boolean ok,String s){if(!ok)throw new AssertionError(s);}

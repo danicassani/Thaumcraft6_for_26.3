@@ -25,7 +25,7 @@ public final class ResearchTableEntity extends thaumcraft.devices.AuraDeviceEnti
     private int revision;
     public ResearchTableEntity(BlockPos p,BlockState s){super(TheoryContent.TYPE.get(),p,s);}
     @Override public void serverTick(){}
-    @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){return new net.minecraft.world.phys.AABB(worldPosition).inflate(.35,0,.35).expandTowards(0,.75,0);}
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(){return new net.minecraft.world.phys.AABB(worldPosition).inflate(.35,0,.35).expandTowards(0,.75,0);}
     public TheorySession session(){return session;}
     public boolean supported(){return unsupported==null;}
     public int revision(){return revision;}

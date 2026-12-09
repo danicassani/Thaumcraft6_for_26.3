@@ -10,21 +10,21 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.aura.*;
 import thaumcraft.crystals.*;
 import thaumcraft.devices.*;
 import thaumcraft.api.items.RechargeHelper;
+import thaumcraft.transfer.ItemTransfers;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
-@Mod.EventBusSubscriber(modid = Thaumcraft.MODID)
+@EventBusSubscriber(modid = Thaumcraft.MODID)
 public final class M05RuntimeProbe {
     public static final BlockPos CRYSTAL = new BlockPos(0,205,0), GENERATOR = new BlockPos(3,205,0), PEDESTAL = new BlockPos(6,205,0), DIOPTRA = new BlockPos(9,205,0);
     private M05RuntimeProbe() {}
@@ -35,7 +35,7 @@ public final class M05RuntimeProbe {
         if (mode.equals("read")) {
             var crystal = level.getBlockState(CRYSTAL);
             require(crystal.is(CrystalContent.BLOCKS.get("vitium").get()) && crystal.getValue(CrystalBlock.SIZE)==2 && crystal.getValue(CrystalBlock.GENERATION)==3,"Crystal state lost on restart");
-            require(((VisGeneratorEntity)level.getBlockEntity(GENERATOR)).getEnergyStored()==321,"Generator energy not persisted");
+            require(((VisGeneratorEntity)level.getBlockEntity(GENERATOR)).getAmountAsInt()==321,"Generator energy not persisted");
             var item = ((RechargePedestalEntity)level.getBlockEntity(PEDESTAL)).item();
             require(item.is(M05TestRegistry.rechargeable) && RechargeHelper.getCharge(item)==11,"Pedestal item/component lost on restart");
             Thaumcraft.LOGGER.info("M05_RESTART_PROBE_OK: crystal size/generation/faces, generator FE, pedestal item and charge component"); return;
@@ -97,30 +97,30 @@ public final class M05RuntimeProbe {
         level.setBlockAndUpdate(GENERATOR,genState);level.setBlockAndUpdate(GENERATOR.east(),genState);
         var receiver=new Receiver(GENERATOR.east(),genState);level.setBlockEntity(receiver);
         var generator=(VisGeneratorEntity)level.getBlockEntity(GENERATOR);aura(level,1,0);generator.serverTick();
-        require(generator.getEnergyStored()==980 && receiver.energy.getEnergyStored()==20 && AuraManager.get(level,GENERATOR).vis()==0,"Vis-to-FE conversion/output");
-        require(generator.getCapability(ForgeCapabilities.ENERGY,Direction.EAST).isPresent() && !generator.getCapability(ForgeCapabilities.ENERGY,Direction.WEST).isPresent(),"Energy side exposure");
+        require(generator.getAmountAsInt()==980 && receiver.energy.getAmountAsInt()==20 && AuraManager.get(level,GENERATOR).vis()==0,"Vis-to-FE conversion/output");
+        require(generator.getLevel().getCapability(Capabilities.Energy.BLOCK, generator.getBlockPos(), Direction.EAST)!=null && generator.getLevel().getCapability(Capabilities.Energy.BLOCK, generator.getBlockPos(), Direction.WEST)==null,"Energy side exposure");
         for(int i=0;i<49;i++)generator.serverTick();
-        require(generator.getEnergyStored()==0 && receiver.energy.getEnergyStored()==1000,"FE total not conserved");
+        require(generator.getAmountAsInt()==0 && receiver.energy.getAmountAsInt()==1000,"FE total not conserved");
         level.setBlockAndUpdate(GENERATOR.below(),Blocks.REDSTONE_BLOCK.defaultBlockState());aura(level,1,0);generator.serverTick();
-        require(generator.getEnergyStored()==0 && AuraManager.get(level,GENERATOR).vis()==1,"Redstone did not disable generator");
+        require(generator.getAmountAsInt()==0 && AuraManager.get(level,GENERATOR).vis()==1,"Redstone did not disable generator");
         level.setBlockAndUpdate(GENERATOR.below(),Blocks.AIR.defaultBlockState());aura(level,.0005F,0);generator.serverTick();
-        require(generator.getEnergyStored()==0 && AuraManager.get(level,GENERATOR).vis()==.0005F,"Sub-FE vis fraction lost");
+        require(generator.getAmountAsInt()==0 && AuraManager.get(level,GENERATOR).vis()==.0005F,"Sub-FE vis fraction lost");
         level.setBlockAndUpdate(GENERATOR.east(),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(PEDESTAL,DeviceContent.PEDESTAL.get().defaultBlockState());var pedestal=(RechargePedestalEntity)level.getBlockEntity(PEDESTAL);
-        var inventory=pedestal.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.UP).orElseThrow(()->new AssertionError("No item capability"));
-        require(!inventory.insertItem(0,new ItemStack(Items.DIRT),false).isEmpty(),"Pedestal accepted an invalid item");
-        require(inventory.insertItem(0,new ItemStack(M05TestRegistry.rechargeable),false).isEmpty(),"Pedestal refused rechargeable item");
+        var inventory=pedestal.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pedestal.getBlockPos(), Direction.UP);
+        require(!ItemTransfers.insert(inventory, 0,new ItemStack(Items.DIRT),false).isEmpty(),"Pedestal accepted an invalid item");
+        require(ItemTransfers.insert(inventory, 0,new ItemStack(M05TestRegistry.rechargeable),false).isEmpty(),"Pedestal refused rechargeable item");
         aura(level,3.75F,0);require(pedestal.recharge()==3 && AuraManager.get(level,PEDESTAL).vis()==.75F && RechargeHelper.getCharge(pedestal.item())==3,"Recharge lost fractional vis");
         aura(level,100,0);for(int i=0;i<10;i++)pedestal.recharge();require(RechargeHelper.getCharge(pedestal.item())==25,"Charge capacity");
-        require(RechargeHelper.consumeCharge(inventory.getStackInSlot(0),null,5) && !RechargeHelper.consumeCharge(inventory.getStackInSlot(0),null,-1),"Charge consumption validation");
-        require(!inventory.extractItem(0,1,false).isEmpty() && pedestal.item().isEmpty(),"Pedestal extraction");
-        inventory.insertItem(0,new ItemStack(M05TestRegistry.rechargeable),false);
-        var oldCapability=pedestal.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.UP);
+        var charged = ItemTransfers.stack(inventory, 0);
+        require(RechargeHelper.consumeCharge(charged,null,5) && !RechargeHelper.consumeCharge(charged,null,-1),"Charge consumption validation");
+        require(!ItemTransfers.extract(inventory, 0,1,false).isEmpty() && pedestal.item().isEmpty(),"Pedestal extraction");
+        ItemTransfers.insert(inventory, 0,new ItemStack(M05TestRegistry.rechargeable),false);
         var box=new net.minecraft.world.phys.AABB(PEDESTAL).inflate(2);
         long before=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box).stream().filter(e->e.getItem().is(M05TestRegistry.rechargeable)).count();
         level.destroyBlock(PEDESTAL,true);
         long after=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box).stream().filter(e->e.getItem().is(M05TestRegistry.rechargeable)).count();
-        require(after==before+1 && !oldCapability.isPresent(),"Pedestal removal duplicated/lost item or retained capability");
+        require(after==before+1 && level.getCapability(Capabilities.Item.BLOCK, PEDESTAL, Direction.UP) == null,"Pedestal removal duplicated/lost item or retained capability");
         level.setBlockAndUpdate(PEDESTAL,DeviceContent.PEDESTAL.get().defaultBlockState());
         level.setBlockAndUpdate(DIOPTRA,DeviceContent.DIOPTRA.get().defaultBlockState());var dioptra=(DioptraEntity)level.getBlockEntity(DIOPTRA);
         aura(level,250,125);dioptra.scan();require(dioptra.grid()[84]==32,"Dioptra vis sample");
@@ -140,16 +140,19 @@ public final class M05RuntimeProbe {
         level.setBlockAndUpdate(GENERATOR.below(),Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(GENERATOR.east(),Blocks.AIR.defaultBlockState());aura(level,.321F,0);
         ((VisGeneratorEntity)level.getBlockEntity(GENERATOR)).serverTick();level.setBlockAndUpdate(GENERATOR.below(),Blocks.REDSTONE_BLOCK.defaultBlockState());
         var pedestal=(RechargePedestalEntity)level.getBlockEntity(PEDESTAL);
-        var inventory=pedestal.getCapability(ForgeCapabilities.ITEM_HANDLER,Direction.UP).orElseThrow(()->new AssertionError("No item cap"));
-        inventory.extractItem(0,1,false);var stack=new ItemStack(M05TestRegistry.rechargeable);stack.set(DeviceContent.CHARGE.get(),11);inventory.insertItem(0,stack,false);
+        var inventory=pedestal.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, pedestal.getBlockPos(), Direction.UP);
+        ItemTransfers.extract(inventory, 0,1,false);var stack=new ItemStack(M05TestRegistry.rechargeable);stack.set(DeviceContent.CHARGE.get(),11);ItemTransfers.insert(inventory, 0,stack,false);
         aura(level,0,200); // Crystal and pedestal cannot progress between stopping and save.
         Thaumcraft.LOGGER.info("M05_SAVE_PROBE_READY");
     }
     public static void require(boolean value,String message) { if(!value)throw new AssertionError(message); }
+    @SubscribeEvent public static void registerReceiverCapability(RegisterCapabilitiesEvent event) {
+        event.registerBlock(Capabilities.Energy.BLOCK,
+                (level, pos, state, entity, side) -> entity instanceof Receiver receiver ? receiver.energy : null,
+                DeviceContent.GENERATOR.get());
+    }
     private static final class Receiver extends BlockEntity {
-        final EnergyStorage energy=new EnergyStorage(10000,1000);
-        final LazyOptional<net.minecraftforge.energy.IEnergyStorage> cap=LazyOptional.of(()->energy);
+        final SimpleEnergyHandler energy = new SimpleEnergyHandler(10000, 1000);
         Receiver(BlockPos pos,BlockState state) { super(DeviceContent.GENERATOR_TYPE.get(),pos,state); }
-        @Override public <T> LazyOptional<T> getCapability(Capability<T> capability,Direction side) { return capability==ForgeCapabilities.ENERGY?cap.cast():super.getCapability(capability,side); }
     }
 }

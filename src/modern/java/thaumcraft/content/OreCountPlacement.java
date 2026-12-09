@@ -8,8 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RepeatingPlacement;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
-import net.minecraftforge.registries.DeferredRegister;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import thaumcraft.Thaumcraft;
 import thaumcraft.config.ThaumcraftConfig;
 
@@ -24,7 +24,7 @@ public record OreCountPlacement(String ore, int attempts) implements RepeatingPl
         DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, Thaumcraft.MODID);
     static { TYPES.register("ore_count", () -> CODEC); }
 
-    public static void register(BusGroup bus) { TYPES.register(bus); }
+    public static void register(IEventBus bus) { TYPES.register(bus); }
 
     @Override
     public int count(RandomSource random, BlockPos origin) {

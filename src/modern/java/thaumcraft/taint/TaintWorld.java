@@ -1,4 +1,5 @@
 package thaumcraft.taint;
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,7 @@ import thaumcraft.config.ThaumcraftConfig;
 public final class TaintWorld{
  private TaintWorld(){}
  public enum Presence{PRESENT,ABSENT,UNKNOWN}
- public static boolean place(ServerLevel l,BlockPos p,BlockPos origin,BlockState next,Player player){if(!l.isInWorldBounds(p)||!l.hasChunkAt(p)||l.getBlockEntity(p)!=null||l.getBlockState(p).getDestroySpeed(l,p)<0)return false;if(player!=null&&(!player.mayBuild()||!l.mayInteract(player,p)||!player.mayUseItemAt(p,Direction.UP,player.getMainHandItem())))return false;var event=new net.minecraftforge.event.level.BlockEvent.FluidPlaceBlockEvent(l,p,origin,next);if(net.minecraftforge.event.level.BlockEvent.FluidPlaceBlockEvent.BUS.post(event))return false;var approved=event.getNewState();return approved.equals(next)&&l.setBlockAndUpdate(p,next);}
+ public static boolean place(ServerLevel l,BlockPos p,BlockPos origin,BlockState next,Player player){if(!l.isInWorldBounds(p)||!l.hasChunkAt(p)||l.getBlockEntity(p)!=null||l.getBlockState(p).getDestroySpeed(l,p)<0)return false;if(player!=null&&(!player.mayBuild()||!l.mayInteract(player,p)||!player.mayUseItemAt(p,Direction.UP,player.getMainHandItem())))return false;var event=new net.neoforged.neoforge.event.level.BlockEvent.FluidPlaceBlockEvent(l,p,origin,next);if(NeoForge.EVENT_BUS.post(event).isCanceled())return false;var approved=event.getNewState();return approved.equals(next)&&l.setBlockAndUpdate(p,next);}
  public static TaintedMob seed(ServerLevel l,BlockPos p){int radius=ThaumcraftConfig.taintSpreadArea.get();return l.getEntitiesOfClass(TaintedMob.class,new AABB(p).inflate(radius),e->e.isAlive()&&e.kind.seed&&e.blockPosition().distSqr(p)<=radius*(double)radius).stream().min(Comparator.comparingDouble(e->e.blockPosition().distSqr(p))).orElse(null);}
  public static Presence presence(ServerLevel l,BlockPos p){if(seed(l,p)!=null)return Presence.PRESENT;int r=ThaumcraftConfig.taintSpreadArea.get();for(int x=(p.getX()-r)>>4;x<=(p.getX()+r)>>4;x++)for(int z=(p.getZ()-r)>>4;z<=(p.getZ()+r)>>4;z++)if(!l.hasChunk(x,z))return Presence.UNKNOWN;return Presence.ABSENT;}
  public static boolean taint(BlockState s){return s.getBlock() instanceof TaintBlock||s.is(TaintContent.GOO.get());}

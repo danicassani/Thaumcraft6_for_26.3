@@ -8,19 +8,18 @@ import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.golems.*;
 import static thaumcraft.test.ThaumaturgyProbe.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class TaskProbe {
  public static final BlockPos Q=new BlockPos(360,205,8);static int ticks;static boolean done,denyUse,denyBreak;static ServerPlayer p;
- @SubscribeEvent public static void deny(PlayerInteractEvent.RightClickBlock e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("tasks-")&&denyUse){e.setUseBlock(net.minecraftforge.common.util.Result.DENY);e.setUseItem(net.minecraftforge.common.util.Result.DENY);}}
- @SubscribeEvent public static void deny(net.minecraftforge.event.level.BlockEvent.BreakEvent e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("tasks-")&&denyBreak)e.setResult(net.minecraftforge.common.util.Result.DENY);}
+ @SubscribeEvent public static void deny(PlayerInteractEvent.RightClickBlock e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("tasks-")&&denyUse){e.setUseBlock(net.minecraft.util.TriState.FALSE);e.setUseItem(net.minecraft.util.TriState.FALSE);}}
+ @SubscribeEvent public static void deny(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("tasks-")&&denyBreak)e.setCanceled(true);}
  static WorkerGolem worker(ServerPlayer p,BlockPos at){var g=new WorkerGolem(GolemContent.GOLEM.get(),p.level());g.configure(p,new GolemDesign(3,1,1,0),at,0);return g;}
  static net.minecraft.world.entity.animal.cow.Cow cow(ServerPlayer p,BlockPos q,boolean baby){var a=new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityTypes.COW,p.level());a.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(q));a.setNoAi(true);if(baby)a.setAge(-24000);p.level().addFreshEntity(a);return a;}
  public static void rules(ServerPlayer p){var l=p.level();for(var animal:l.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class,new net.minecraft.world.phys.AABB(Q).inflate(20)))animal.discard();for(int x=21;x<=23;x++)l.setChunkForced(x,0,true);for(var q:BlockPos.betweenClosed(Q.offset(-8,0,-5),Q.offset(12,8,5)))l.setBlockAndUpdate(q,Blocks.AIR.defaultBlockState());for(var q:BlockPos.betweenClosed(Q.offset(-6,-1,-5),Q.offset(12,-1,5)))l.setBlockAndUpdate(q,Blocks.STONE.defaultBlockState());
@@ -35,5 +34,5 @@ public final class TaskProbe {
   Thaumcraft.LOGGER.info("TASK_RULES_OK: native clicks, denied use/break, tool durability, air placement/payment, bucket return, bounded tree, adult recount and options");
  }
  @SubscribeEvent public static void start(ServerStartedEvent e){String mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(!mode.equals("tasks-write")&&!mode.equals("tasks-read"))return;var l=e.getServer().overworld();for(int x=21;x<=23;x++)l.setChunkForced(x,0,true);l.setChunkForced(12,0,true);l.setChunkForced(11,0,true);p=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.fromString("6be7c45a-6764-4c37-b8d3-d719a6fdc022"),"TaskProbe"),ClientInformation.createDefault()){@Override public void sendSystemMessage(Component c,boolean o){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};knowledge(p);p.setPos(Q.getX()+.5,Q.getY(),Q.getZ()+.5);if(mode.equals("tasks-read")){var s=(SealEntity)l.getBlockEntity(Q.east(2));check(s!=null&&s.kind()==SealKind.USE&&s.useLeft&&s.useAir&&s.useEmpty&&s.useSneak&&s.useProvision&&!s.exact&&s.filter.is(Items.DIRT),"Use options lost at restart");}}
- @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){String mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(!mode.equals("tasks-write")&&!mode.equals("tasks-read")||done||++ticks<40)return;if(mode.equals("tasks-write"))rules(p);else{var legacy=(SealEntity)e.server().overworld().getBlockEntity(GolemProbe.Q.west(5));check(legacy!=null&&legacy.kind()==SealKind.STOCK&&legacy.sample(8).is(Items.EMERALD)&&legacy.amounts[8]==11,"port.21 Stock migration lost filters/quantities");check(e.server().overworld().getEntitiesOfClass(WorkerGolem.class,new net.minecraft.world.phys.AABB(GolemProbe.Q).inflate(16)).stream().anyMatch(g->g.hasCustomName()&&g.getCustomName().getString().equals("Persistent delivery")&&GolemProbe.Q.west(5).equals(g.delivery())&&g.cargo.getItem(0).getCount()==16),"port.21 physical Stock route lost at update");Thaumcraft.LOGGER.info("TASK_PORT21_OK: saved Stock filters and pre-existing physical delivery preserved");}done=true;Thaumcraft.LOGGER.info(mode.equals("tasks-write")?"TASK_WRITE_OK":"TASK_RESTART_OK");e.server().halt(false);}
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){String mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(!mode.equals("tasks-write")&&!mode.equals("tasks-read")||done||++ticks<40)return;if(mode.equals("tasks-write"))rules(p);else{var legacy=(SealEntity)e.getServer().overworld().getBlockEntity(GolemProbe.Q.west(5));check(legacy!=null&&legacy.kind()==SealKind.STOCK&&legacy.sample(8).is(Items.EMERALD)&&legacy.amounts[8]==11,"port.21 Stock migration lost filters/quantities");check(e.getServer().overworld().getEntitiesOfClass(WorkerGolem.class,new net.minecraft.world.phys.AABB(GolemProbe.Q).inflate(16)).stream().anyMatch(g->g.hasCustomName()&&g.getCustomName().getString().equals("Persistent delivery")&&GolemProbe.Q.west(5).equals(g.delivery())&&g.cargo.getItem(0).getCount()==16),"port.21 physical Stock route lost at update");Thaumcraft.LOGGER.info("TASK_PORT21_OK: saved Stock filters and pre-existing physical delivery preserved");}done=true;Thaumcraft.LOGGER.info(mode.equals("tasks-write")?"TASK_WRITE_OK":"TASK_RESTART_OK");e.getServer().halt(false);}
 }

@@ -9,21 +9,21 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.thaumaturgy.*;
 
 /** Native container with a pannable, zoomable graph. Every edit is an authoritative menu action. */
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
+@EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT)
 public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
  private final Button[] buttons=new Button[25];private final List<Icon> graphButtons=new ArrayList<>(),palette=new ArrayList<>();
  private List<FocusCanvas.Node> nodes=List.of();private FocusProgram drawn;private int kind,lastSelection=-2;private float zoom=1,panX=12,panY=24;private boolean dragging;
  public FocalScreen(FocalMenu menu,Inventory inv,Component title){super(menu,inv,title,360,228);inventoryLabelX=100;inventoryLabelY=134;}
- @SubscribeEvent public static void screens(FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(ThaumaturgyContent.MENU.get(),FocalScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(ThaumaturgyContent.POUCH_MENU.get(),PouchScreen::new);});}
- @SubscribeEvent public static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(ThaumaturgyContent.TURRET_ARROW.get(),net.minecraft.client.renderer.entity.TippableArrowRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.COLLAPSER.get(),net.minecraft.client.renderer.entity.ThrownItemRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.PROJECTILE.get(),net.minecraft.client.renderer.entity.ThrownItemRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.SPELLBAT.get(),net.minecraft.client.renderer.entity.BatRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.FIELD.get(),net.minecraft.client.renderer.entity.NoopRenderer::new);}
+ @SubscribeEvent public static void screens(RegisterMenuScreensEvent e){e.register(ThaumaturgyContent.MENU.get(),FocalScreen::new);e.register(ThaumaturgyContent.POUCH_MENU.get(),PouchScreen::new);}
+ @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e){e.registerEntityRenderer(ThaumaturgyContent.TURRET_ARROW.get(),net.minecraft.client.renderer.entity.TippableArrowRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.COLLAPSER.get(),net.minecraft.client.renderer.entity.ThrownItemRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.PROJECTILE.get(),net.minecraft.client.renderer.entity.ThrownItemRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.SPELLBAT.get(),net.minecraft.client.renderer.entity.BatRenderer::new);e.registerEntityRenderer(ThaumaturgyContent.FIELD.get(),net.minecraft.client.renderer.entity.NoopRenderer::new);}
  private static net.minecraft.network.chat.MutableComponent label(String key){return Component.translatable("focal.thaumcraft."+key);}
  private void send(int action){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);}
  protected void init(){super.init();graphButtons.clear();palette.clear();drawn=null;lastSelection=-2;

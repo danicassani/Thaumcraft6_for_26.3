@@ -1,16 +1,15 @@
 package thaumcraft.test;
 import java.util.HashSet;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.client.ThaumometerSight;
 import thaumcraft.research.ScanTarget;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class InteractableScanClientProof {
  static final HashSet<String> seen=new HashSet<>();static boolean menu;
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
   if(!System.getProperty("thaumcraft.bookProbe","").equals("interactable-client") )return;
   var mc=Minecraft.getInstance();
   if(seen.size()==4&&mc.level==null&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen&&!menu){menu=true;thaumcraft.Thaumcraft.LOGGER.info("SCAN78_CLIENT_MENU_READY: world saved and returned to title screen");}

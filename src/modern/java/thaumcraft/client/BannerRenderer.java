@@ -14,14 +14,14 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.banners.*;
 
 /** Original five boxes and 128x64 UVs; the cloth and glyph share one wave transform. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class BannerRenderer implements BlockEntityRenderer<AspectBannerEntity,BannerRenderer.State> {
  private static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.parse("thaumcraft:banner"),"main");
  private static final Identifier BLANK=Identifier.parse("thaumcraft:textures/models/banner_blank.png"),CULT=Identifier.parse("thaumcraft:textures/models/banner_cultist.png");
@@ -33,7 +33,7 @@ public final class BannerRenderer implements BlockEntityRenderer<AspectBannerEnt
  @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(BannerContent.TYPE.get(),BannerRenderer::new);}
  public static float wave(float phase){return BannerDesign.wave(phase);}
  public static LayerDefinition geometry(){var mesh=new MeshDefinition();var r=mesh.getRoot();r.addOrReplaceChild("tab_left",CubeListBuilder.create().texOffs(0,29).mirror().addBox(-5,-7.5F,-1.5F,2,3,3),PartPose.ZERO);r.addOrReplaceChild("tab_right",CubeListBuilder.create().texOffs(0,29).mirror().addBox(3,-7.5F,-1.5F,2,3,3),PartPose.ZERO);r.addOrReplaceChild("beam",CubeListBuilder.create().texOffs(30,0).mirror().addBox(-7,-7,-1,14,2,2),PartPose.ZERO);r.addOrReplaceChild("cloth",CubeListBuilder.create().texOffs(0,0).mirror().addBox(-7,0,-.5F,14,28,1),PartPose.offset(0,-5,0));r.addOrReplaceChild("pole",CubeListBuilder.create().texOffs(62,0).mirror().addBox(0,0,-1,2,31,2),PartPose.offset(-1,-7,-2));return LayerDefinition.create(mesh,128,64);}
- @SubscribeEvent public static void colours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block e){BannerContent.COLOURS.forEach((d,b)->e.register(java.util.List.of(net.minecraft.client.color.block.BlockTintSources.constant(0xff000000|d.getTextureDiffuseColor())),b.get()));}
+ @SubscribeEvent public static void colours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources e){BannerContent.COLOURS.forEach((d,b)->e.register(java.util.List.of(net.minecraft.client.color.block.BlockTintSources.constant(0xff000000|d.getTextureDiffuseColor())),b.get()));}
  public State createRenderState(){return new State();}
  public boolean shouldRenderOffScreen(){return true;}
  public void extractRenderState(AspectBannerEntity b,State s,float partial,Vec3 camera,ModelFeatureRenderer.CrumblingOverlay breaking){BlockEntityRenderer.super.extractRenderState(b,s,partial,camera,breaking);var state=b.getBlockState();s.wall=state.getValue(AspectBannerBlock.WALL);s.rotation=state.getValue(AspectBannerBlock.ROTATION);var dye=((AspectBannerBlock)state.getBlock()).dye;s.cult=dye==null;s.color=dye==null?-1:0xff000000|dye.getTextureDiffuseColor();s.aspect=b.aspect();var p=b.getBlockPos();s.wave=wave(p.getX()*7+p.getY()*9+p.getZ()*13+(b.getLevel()==null?0:b.getLevel().getGameTime())+partial);}

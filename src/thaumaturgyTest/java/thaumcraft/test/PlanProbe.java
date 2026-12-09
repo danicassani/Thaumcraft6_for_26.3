@@ -7,17 +7,16 @@ import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.*;
 import thaumcraft.thaumaturgy.*;
 import thaumcraft.aura.*;
 import thaumcraft.crystals.*;
 import thaumcraft.research.*;
 import static thaumcraft.test.ThaumaturgyProbe.*;
-@Mod.EventBusSubscriber(modid=Thaumcraft.MODID)
+@EventBusSubscriber(modid=Thaumcraft.MODID)
 public final class PlanProbe {
     public static final BlockPos Q=new BlockPos(20,205,8),W=new BlockPos(24,206,12);
     static ServerPlayer owner;static FocalEntity table;static int ticks;static boolean prepared,done;static BlockPos protectedBreak,protectedPlace;
@@ -37,7 +36,10 @@ public final class PlanProbe {
     }
     public static void prepareJob(ServerPlayer p,FocalEntity f){p.setPos(Q.getX()+.5,Q.getY()+1,Q.getZ()+.5);knowledge(p);p.experienceLevel=30;f.inventory.setItem(0,item("focus_1"));var menu=new FocalMenu(72,p.getInventory(),f);f.draft=new FocusProgram("plan",program().effects());check(menu.clickMenuButton(p,14)&&f.draft.plan().x()==0,"Plan X control failed");check(menu.clickMenuButton(p,17)&&f.draft.plan().surface(),"Plan mode control failed");check(menu.clickMenuButton(p,7)&&f.draft.modifier().equals("split_target")&&menu.clickMenuButton(p,7)&&f.draft.modifier().equals("none"),"Plan modifier cycle entered an incompatible graph");f.draft=program();int slot=1;for(var c:program().crystals().entrySet())f.inventory.setItem(slot++,CrystalContent.essence(c.getKey(),c.getValue()));AuraManager.addVis(p.level(),Q,1000);check(f.start(p),"Cannot start paid Plan job");check(!menu.clickMenuButton(p,14),"Running Plan settings changed");}
     @SubscribeEvent public static void start(ServerStartedEvent e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(!mode.equals("plan-write")&&!mode.equals("plan-read"))return;var l=e.getServer().overworld();for(int z=0;z<=1;z++)l.setChunkForced(1,z,true);owner=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.fromString("7893f6bc-00e4-44ae-bad4-c44f5c738c39"),"PlanProbe"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};owner.setPos(20.5,206,8.5);if(mode.equals("plan-read")){table=(FocalEntity)l.getBlockEntity(Q);check(table!=null&&table.working()&&table.remaining()<table.total()&&table.draft.equals(program()),"Plan pending settings/job not recovered");}else{l.setBlockAndUpdate(Q,Blocks.AIR.defaultBlockState());l.setBlockAndUpdate(Q,ThaumaturgyContent.TABLE.get().defaultBlockState());table=(FocalEntity)l.getBlockEntity(Q);}}
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(done||(!mode.equals("plan-write")&&!mode.equals("plan-read"))||++ticks<40)return;if(mode.equals("plan-read")){if(table.working())return;check(program().equals(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get())),"Completed Plan settings changed");done=true;Thaumcraft.LOGGER.info("PLAN_RESTART_OK: paid job resumed with exact dimensions/method and completed once");e.server().halt(false);return;}if(!prepared){prepareJob(owner,table);prepared=true;return;}if(table.remaining()==table.total())return;done=true;Thaumcraft.LOGGER.info("PLAN_WRITE_OK: saved paid Plan job and editor settings");e.server().halt(false);}
-    @SubscribeEvent public static void protectBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("plan-")&&e.getPos().equals(protectedBreak))e.setResult(net.minecraftforge.common.util.Result.DENY);}
-    @SubscribeEvent public static boolean protectPlace(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent e){return System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("plan-")&&e.getPos().equals(protectedPlace);}
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e){var mode=System.getProperty("thaumcraft.thaumaturgyProbe","");if(done||(!mode.equals("plan-write")&&!mode.equals("plan-read"))||++ticks<40)return;if(mode.equals("plan-read")){if(table.working())return;check(program().equals(table.inventory.getItem(0).get(ThaumaturgyContent.PROGRAM.get())),"Completed Plan settings changed");done=true;Thaumcraft.LOGGER.info("PLAN_RESTART_OK: paid job resumed with exact dimensions/method and completed once");e.getServer().halt(false);return;}if(!prepared){prepareJob(owner,table);prepared=true;return;}if(table.remaining()==table.total())return;done=true;Thaumcraft.LOGGER.info("PLAN_WRITE_OK: saved paid Plan job and editor settings");e.getServer().halt(false);}
+    @SubscribeEvent public static void protectBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){if(System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("plan-")&&e.getPos().equals(protectedBreak))e.setCanceled(true);}
+    @SubscribeEvent public static void protectPlace(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) {
+     if (protectPlaceCanceled(e)) e.setCanceled(true);
+ }
+ private static boolean protectPlaceCanceled(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) {return System.getProperty("thaumcraft.thaumaturgyProbe","").startsWith("plan-")&&e.getPos().equals(protectedPlace);}
 }

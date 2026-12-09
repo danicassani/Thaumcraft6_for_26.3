@@ -3,18 +3,17 @@ package thaumcraft.test;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.resources.Identifier;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.storage.HungryChest;
 import thaumcraft.taint.TaintBlock;
 
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ResourceVisualClient {
     static boolean checked;
-    @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         if (!ResourceVisualProbe.active() || !ResourceVisualProbe.ready || checked) return;
         var mc=Minecraft.getInstance();
         if (mc.level==null || mc.player==null || mc.gui.screen()!=null) return;

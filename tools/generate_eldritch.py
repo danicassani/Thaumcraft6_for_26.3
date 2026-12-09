@@ -40,7 +40,7 @@ for locale,i in [('en_us',0),('es_es',1)]:
  v['entity.thaumcraft.eldritch_warden.shield']=('Eldritch Shield','Escudo sobrenatural')[i];v['biome.thaumcraft.eerie']=('Eerie','Siniestro')[i];v['biome.thaumcraft.eldritch']=('Outer Lands','Tierras exteriores')[i];save(p,v)
 save(A/'blockstates/effect_sap.json',{'variants':{'':{'model':'thaumcraft:block/effect_sap'}}})
 save(A/'models/block/effect_sap.json',{'textures':{'particle':'minecraft:block/obsidian'},'elements':[]})
-save(D/'forge/biome_modifier/halloween_firebats.json',{'type':'thaumcraft:halloween_firebats'})
+save(D/'neoforge/biome_modifier/halloween_firebats.json',{'type':'thaumcraft:halloween_firebats'})
 save(D/'tags/worldgen/biome/is_spooky.json',{'replace':False,'values':['thaumcraft:eerie','thaumcraft:eldritch']})
 # The old source registers these biomes, but never adds them to the Overworld climate or a dimension generator.
 forest=json.loads((D/'worldgen/biome/magical_forest.json').read_text())
@@ -52,7 +52,7 @@ for n in ['eerie','eldritch']:
  # Registry attribute names match the vanilla 26.3 biome codec; colors are native biome attributes.
  for key,value in [('sky_color','#222299' if n=='eerie' else '#000000'),('fog_color','#202028')]:attrs['minecraft:visual/'+key]=value
  save(D/f'worldgen/biome/{n}.json',b)
-for n,biomes,spawner in [('brainy','#minecraft:is_overworld',{'type':'thaumcraft:brainy_zombie','weight':10,'count':1}),('firebat','#minecraft:is_nether',{'type':'thaumcraft:firebat','weight':10,'count':{'type':'minecraft:uniform','min_inclusive':1,'max_inclusive':2}})]:save(D/f'forge/biome_modifier/{n}.json',{'type':'forge:add_spawns','biomes':biomes,'spawners':[spawner]})
+for n,biomes,spawner in [('brainy','#minecraft:is_overworld',{'type':'thaumcraft:brainy_zombie','weight':10,'count':1}),('firebat','#minecraft:is_nether',{'type':'thaumcraft:firebat','weight':10,'count':{'type':'minecraft:uniform','min_inclusive':1,'max_inclusive':2}})]:save(D/f'neoforge/biome_modifier/{n}.json',{'type':'neoforge:add_spawns','biomes':biomes,'spawners':[spawner]})
 p=A/'knowledge/aspects.json';aspects=json.loads(p.read_text());aspects['entities'].update({
  'thaumcraft:firebat':{'bestia':5,'volatus':5,'ignis':10},'thaumcraft:brainy_zombie':{'exanimis':20,'humanus':10,'cognitio':5,'aversio':5},'thaumcraft:giant_brainy_zombie':{'exanimis':25,'humanus':15,'cognitio':5,'aversio':10},'thaumcraft:eldritch_crab':{'alienis':10,'bestia':10,'vinculum':10},'thaumcraft:inhabited_zombie':{'alienis':10,'exanimis':10,'humanus':5},'thaumcraft:eldritch_warden':{'alienis':40,'mortuus':40,'exanimis':40},'thaumcraft:eldritch_golem':{'alienis':40,'potentia':40,'machina':40},'thaumcraft:cultist_leader':{'alienis':40,'aversio':40,'humanus':40}});save(p,aspects)
 save(D/'loot_table/entities/taintacle_giant.json',{'type':'minecraft:entity','pools':[]})

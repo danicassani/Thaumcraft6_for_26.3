@@ -1,5 +1,6 @@
 package thaumcraft.aura;
 
+import net.neoforged.neoforge.common.NeoForge;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -13,9 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /** All authoritative reads/writes and simulation run on the owning server thread. */
 public final class AuraManager {
@@ -27,18 +27,18 @@ public final class AuraManager {
         Map.entry("is_savanna", .25F), Map.entry("is_mountain", .3F));
     private AuraManager() {}
     public static void registerEvents() {
-        ChunkEvent.Load.BUS.addListener(event -> {
+        NeoForge.EVENT_BUS.addListener(ChunkEvent.Load.class, event -> {
             if (event.getChunk() instanceof LevelChunk chunk && chunk.getLevel() instanceof ServerLevel level)
                 LOADED.computeIfAbsent(level, k -> ConcurrentHashMap.newKeySet()).add(chunk.getPos().pack());
         });
-        ChunkEvent.Unload.BUS.addListener(event -> {
+        NeoForge.EVENT_BUS.addListener(ChunkEvent.Unload.class, event -> {
             if (event.getChunk() instanceof LevelChunk chunk && chunk.getLevel() instanceof ServerLevel level) {
                 var chunks = LOADED.get(level); if (chunks != null) chunks.remove(chunk.getPos().pack());
             }
         });
-        LevelEvent.Unload.BUS.addListener(event -> { if (event.getLevel() instanceof ServerLevel level) LOADED.remove(level); });
-        TickEvent.LevelTickEvent.Post.BUS.addListener(event -> {
-            if (event.level() instanceof ServerLevel level && level.tickRateManager().runsNormally() && level.getGameTime() % 20 == 0) tick(level);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, event -> { if (event.getLevel() instanceof ServerLevel level) LOADED.remove(level); });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level && level.tickRateManager().runsNormally() && level.getGameTime() % 20 == 0) tick(level);
         });
     }
     private static void checkThread(ServerLevel level) {
@@ -77,7 +77,8 @@ public final class AuraManager {
             var cell = get(level, AuraCell.x(key), AuraCell.z(key));
             if (cell != null) working.put(key, cell);
         }
-        int phase = level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE).index();
+        // The aura uses one lunar phase per dimension, sampled at a stable reference position.
+        int phase = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, BlockPos.ZERO).index();
         AuraSimulation.step(working, phase, new Random(level.getSeed() ^ level.getGameTime()));
         var data = AuraData.get(level);
         working.forEach(data::put);

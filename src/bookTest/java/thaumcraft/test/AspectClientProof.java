@@ -1,15 +1,14 @@
 package thaumcraft.test;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.client.ThaumometerSight;
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class AspectClientProof {
  static final Set<String> seen=new HashSet<>();static boolean menu;
- @SubscribeEvent public static void tick(TickEvent.ClientTickEvent.Post event){
+ @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
   if(!System.getProperty("thaumcraft.bookProbe","").equals("aspect-client"))return;var mc=Minecraft.getInstance();
   if(seen.size()==4&&mc.level==null&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen&&!menu){menu=true;thaumcraft.Thaumcraft.LOGGER.info("ASPECT79_CLIENT_MENU_READY");}
   var s=ThaumometerSight.visible();String phase=AspectClientScene.phase;

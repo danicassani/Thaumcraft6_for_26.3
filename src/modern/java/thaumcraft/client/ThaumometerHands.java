@@ -8,22 +8,23 @@ import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.research.ResearchContent;
 import thaumcraft.research.ThaumometerItem;
 
 /** Two-handed viewing pose while equipped; native walking bob and a subtle scan tremor. */
-@Mod.EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
+@EventBusSubscriber(modid="thaumcraft",value=Dist.CLIENT)
 public final class ThaumometerHands {
-    @SubscribeEvent public static boolean hand(RenderHandEvent event){
+    @SubscribeEvent public static void hand(RenderHandEvent event){
         var mc=Minecraft.getInstance();var player=mc.player;
-        if(player==null||!thaumcraft.research.ScanTarget.holdingMeter(player))return false;
+        if(player==null||!thaumcraft.research.ScanTarget.holdingMeter(player))return;
+        event.setCanceled(true);
         var selection=FirstPersonHandsAndItems.evaluateWhichHandsToRender(player);
         var renderedHand=selection.renderMainHand?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
-        if(event.getHand()!=renderedHand)return true;
+        if(event.getHand()!=renderedHand)return;
         var meter=player.getMainHandItem().is(ResearchContent.METER.get())?player.getMainHandItem():player.getOffhandItem();
         boolean scanning=player.isUsingItem()&&player.getUseItem().is(ResearchContent.METER.get());
         float elapsed=scanning?ThaumometerItem.SCAN_TICKS-player.getUseItemRemainingTicks()+event.getPartialTick():0;
@@ -45,14 +46,14 @@ public final class ThaumometerHands {
                 double tipX=.3125+palmCenter*Math.cos(.1)+.625*Math.sin(.1);
                 double tipY=.125-palmCenter*Math.sin(.1)+.625*Math.cos(.1);
                 pose.translate(sign*tipX,-tipY,0);
-                if(sign==1)renderer.renderRightHand(pose,event.getNodeCollector(),event.getPackedLight(),player.getSkin().body().texturePath(),true);
-                else renderer.renderLeftHand(pose,event.getNodeCollector(),event.getPackedLight(),player.getSkin().body().texturePath(),true);
+                if(sign==1)renderer.renderRightHand(pose,event.getSubmitNodeCollector(),event.getPackedLight(),player.getSkin().body().texturePath(),true);
+                else renderer.renderLeftHand(pose,event.getSubmitNodeCollector(),event.getPackedLight(),player.getSkin().body().texturePath(),true);
                 pose.popPose();
             }
         }
         var item=new ItemStackRenderState();mc.getItemModelResolver().updateForLiving(item,meter,ItemDisplayContext.NONE,player);
         pose.scale(1.035F,1.035F,1.035F);
-        item.submit(pose,event.getNodeCollector(),event.getPackedLight(),OverlayTexture.NO_OVERLAY,0);
-        pose.popPose();return true;
+        item.submit(pose,event.getSubmitNodeCollector(),event.getPackedLight(),OverlayTexture.NO_OVERLAY,0);
+        pose.popPose();
     }
 }

@@ -18,17 +18,16 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.Thaumcraft;
 import thaumcraft.content.SimpleContent;
 import thaumcraft.treasure.TreasureBlock;
 import thaumcraft.trees.*;
 import thaumcraft.worldgen.*;
 
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class StructuresProbe {
     static int ticks;static boolean done;static PrimedTnt primed;
     public static volatile boolean ready;public static volatile boolean outside;public static volatile BlockPos naturalOrigin;
@@ -115,9 +114,9 @@ public final class StructuresProbe {
             Thaumcraft.LOGGER.info("STRUCTURES_RESTART_OK: two unopened treasures, dungeon inventory and spawners survived cold restart");
         }catch(Exception e){throw new RuntimeException(e);}
     }
-    @SubscribeEvent public static void tick(TickEvent.ServerTickEvent.Post event) {
+    @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!mode().startsWith("structures")) return;
-        var level=event.server().overworld();
+        var level=event.getServer().overworld();
         if (done) {
             if (ready&&!outside&&!level.players().isEmpty()&&level.players().getFirst().getInventory().getSelectedSlot()==0) {
                 var p=naturalOrigin;var actor=level.players().getFirst();
@@ -142,6 +141,6 @@ public final class StructuresProbe {
                 return;
             }
         }
-        event.server().halt(false);
+        event.getServer().halt(false);
     }
 }

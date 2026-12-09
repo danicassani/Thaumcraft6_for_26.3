@@ -11,13 +11,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.util.ProblemReporter;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import thaumcraft.thaumaturgy.*;
 import thaumcraft.research.*;
 import thaumcraft.api.items.RechargeHelper;
-@Mod.EventBusSubscriber(modid="thaumcraft")
+@EventBusSubscriber(modid="thaumcraft")
 public final class GrappleProbe {
  static final BlockPos P=new BlockPos(64008,160,8);
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -40,5 +40,5 @@ public final class GrappleProbe {
   var empty=new ItemStack(gun.getItem());p.setItemInHand(InteractionHand.MAIN_HAND,empty);cooldown(p);check(((GrappleGun)empty.getItem()).use(l,p,InteractionHand.MAIN_HAND)==InteractionResult.FAIL&&!empty.has(ThaumaturgyContent.GRAPPLE_LINK.get()),"Empty launcher created cable");
   thaumcraft.Thaumcraft.LOGGER.info("GRAPPLE66_RELEASE_RULES_OK: sneak, replacement gun, obstruction, support, expiry, stale model and zero charge");
  }
- @SubscribeEvent public static void start(ServerStartedEvent e){if(!System.getProperty("thaumcraft.bookProbe","").equals("grapple"))return;var l=e.getServer().overworld();e.getServer().tickRateManager().setFrozen(true);var p=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.randomUUID(),"GrappleProof"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};new net.minecraft.server.network.ServerGamePacketListenerImpl(e.getServer(),new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);run(p);thaumcraft.Thaumcraft.LOGGER.info("GRAPPLE66_NATIVE_OK");e.getServer().halt(false);}
+ @SubscribeEvent public static void start(ServerStartedEvent e){if(!System.getProperty("thaumcraft.bookProbe","").equals("grapple"))return;var l=e.getServer().overworld();e.getServer().tickRateManager().setFrozen(true);var p=new ServerPlayer(e.getServer(),l,new GameProfile(UUID.randomUUID(),"GrappleProof"),ClientInformation.createDefault()){@Override public void sendSystemMessage(net.minecraft.network.chat.Component c,boolean overlay){}@Override protected ItemCooldowns createItemCooldowns(){return new ItemCooldowns();}};new net.minecraft.server.network.ServerGamePacketListenerImpl(e.getServer(),new thaumcraft.test.ProbeConnection(),p,net.minecraft.server.network.CommonListenerCookie.createInitial(p.getGameProfile(),false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}@Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener){}};p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);run(p);thaumcraft.Thaumcraft.LOGGER.info("GRAPPLE66_NATIVE_OK");e.getServer().halt(false);}
 }
