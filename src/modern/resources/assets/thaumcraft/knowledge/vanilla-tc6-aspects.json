@@ -1,0 +1,1967 @@
+{
+  "adapted_minimums": {
+    "minecraft:copper_axe": {
+      "instrumentum": 8
+    },
+    "minecraft:copper_boots": {
+      "praemunio": 4
+    },
+    "minecraft:copper_chestplate": {
+      "praemunio": 16
+    },
+    "minecraft:copper_helmet": {
+      "praemunio": 8
+    },
+    "minecraft:copper_hoe": {
+      "instrumentum": 8
+    },
+    "minecraft:copper_leggings": {
+      "praemunio": 12
+    },
+    "minecraft:copper_pickaxe": {
+      "instrumentum": 8
+    },
+    "minecraft:copper_shovel": {
+      "instrumentum": 8
+    },
+    "minecraft:copper_sword": {
+      "aversio": 8
+    },
+    "minecraft:netherite_axe": {
+      "instrumentum": 20
+    },
+    "minecraft:netherite_boots": {
+      "praemunio": 12
+    },
+    "minecraft:netherite_chestplate": {
+      "praemunio": 32
+    },
+    "minecraft:netherite_helmet": {
+      "praemunio": 12
+    },
+    "minecraft:netherite_hoe": {
+      "instrumentum": 20
+    },
+    "minecraft:netherite_leggings": {
+      "praemunio": 24
+    },
+    "minecraft:netherite_pickaxe": {
+      "instrumentum": 20
+    },
+    "minecraft:netherite_shovel": {
+      "instrumentum": 20
+    },
+    "minecraft:netherite_sword": {
+      "aversio": 20
+    }
+  },
+  "complex": {
+    "minecraft:acacia_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:acacia_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:acacia_fence_gate": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:activator_rail": {
+      "machina": 5
+    },
+    "minecraft:arrow": {
+      "aversio": 5
+    },
+    "minecraft:beacon": {
+      "auram": 10,
+      "permutatio": 10,
+      "praecantatio": 10
+    },
+    "minecraft:birch_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:birch_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:birch_fence_gate": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:blaze_powder": {
+      "alkimia": 5
+    },
+    "minecraft:bookshelf": {
+      "cognitio": 8
+    },
+    "minecraft:bowl": {
+      "vacuos": 5
+    },
+    "minecraft:brewing_stand": {
+      "alkimia": 25,
+      "fabrico": 15
+    },
+    "minecraft:bucket": {
+      "vacuos": 5
+    },
+    "minecraft:cake": {
+      "desiderium": 1,
+      "victus": 2
+    },
+    "minecraft:carrot_on_a_stick": {
+      "desiderium": 10,
+      "motus": 5
+    },
+    "minecraft:cauldron": {
+      "alkimia": 15
+    },
+    "minecraft:chest": {
+      "vacuos": 15
+    },
+    "minecraft:clock": {
+      "machina": 10
+    },
+    "minecraft:comparator": {
+      "machina": 15,
+      "ordo": 5,
+      "sensus": 5
+    },
+    "minecraft:cookie": {
+      "desiderium": 1
+    },
+    "minecraft:crafting_table": {
+      "fabrico": 20
+    },
+    "minecraft:dark_oak_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:dark_oak_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:dark_oak_fence_gate": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:daylight_detector": {
+      "lux": 10,
+      "machina": 5,
+      "sensus": 10
+    },
+    "minecraft:detector_rail": {
+      "machina": 5,
+      "sensus": 1
+    },
+    "minecraft:dispenser": {
+      "machina": 5,
+      "permutatio": 10,
+      "vacuos": 5
+    },
+    "minecraft:dropper": {
+      "machina": 5,
+      "permutatio": 10,
+      "vacuos": 5
+    },
+    "minecraft:enchanted_golden_apple": {
+      "praecantatio": 5,
+      "praemunio": 15,
+      "victus": 15
+    },
+    "minecraft:enchanting_table": {
+      "fabrico": 15,
+      "praecantatio": 25
+    },
+    "minecraft:ender_chest": {
+      "motus": 10,
+      "permutatio": 10,
+      "vacuos": 20
+    },
+    "minecraft:ender_eye": {
+      "praecantatio": 5,
+      "sensus": 10
+    },
+    "minecraft:fermented_spider_eye": {
+      "alkimia": 5
+    },
+    "minecraft:fishing_rod": {
+      "aqua": 10,
+      "instrumentum": 5
+    },
+    "minecraft:flint_and_steel": {
+      "ignis": 10,
+      "instrumentum": 5
+    },
+    "minecraft:flower_pot": {
+      "herba": 5,
+      "vacuos": 5
+    },
+    "minecraft:furnace": {
+      "ignis": 10
+    },
+    "minecraft:glass_bottle": {
+      "vacuos": 5
+    },
+    "minecraft:glistering_melon_slice": {
+      "alkimia": 5
+    },
+    "minecraft:golden_apple": {
+      "praecantatio": 5,
+      "victus": 10
+    },
+    "minecraft:golden_carrot": {
+      "alkimia": 5,
+      "sensus": 10
+    },
+    "minecraft:heavy_weighted_pressure_plate": {
+      "machina": 5,
+      "sensus": 5
+    },
+    "minecraft:hopper": {
+      "machina": 5,
+      "permutatio": 10,
+      "vacuos": 5
+    },
+    "minecraft:iron_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:jukebox": {
+      "aer": 15,
+      "machina": 10,
+      "sensus": 20
+    },
+    "minecraft:jungle_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:jungle_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:jungle_fence_gate": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:lever": {
+      "machina": 5
+    },
+    "minecraft:light_weighted_pressure_plate": {
+      "machina": 5,
+      "sensus": 5
+    },
+    "minecraft:magma_cream": {
+      "alkimia": 5
+    },
+    "minecraft:melon": {
+      "herba": 10
+    },
+    "minecraft:minecart": {
+      "motus": 15
+    },
+    "minecraft:mushroom_stew": {
+      "victus": 5
+    },
+    "minecraft:note_block": {
+      "aer": 15,
+      "machina": 10,
+      "sensus": 20
+    },
+    "minecraft:oak_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:oak_button": {
+      "machina": 5
+    },
+    "minecraft:oak_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:oak_pressure_plate": {
+      "machina": 5,
+      "sensus": 5
+    },
+    "minecraft:oak_trapdoor": {
+      "motus": 5
+    },
+    "minecraft:paper": {
+      "cognitio": 2
+    },
+    "minecraft:piston": {
+      "machina": 10,
+      "motus": 10
+    },
+    "minecraft:powered_rail": {
+      "machina": 5,
+      "potentia": 1
+    },
+    "minecraft:pumpkin_pie": {
+      "desiderium": 1,
+      "victus": 2
+    },
+    "minecraft:rail": {
+      "motus": 10
+    },
+    "minecraft:repeater": {
+      "machina": 15,
+      "potentia": 10
+    },
+    "minecraft:shield": {
+      "praemunio": 20
+    },
+    "minecraft:spectral_arrow": {
+      "praecantatio": 5,
+      "sensus": 10
+    },
+    "minecraft:spruce_boat": {
+      "aqua": 10,
+      "motus": 15
+    },
+    "minecraft:spruce_door": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:spruce_fence_gate": {
+      "machina": 5,
+      "vinculum": 5
+    },
+    "minecraft:sticky_piston": {
+      "machina": 10,
+      "motus": 10
+    },
+    "minecraft:stone_button": {
+      "machina": 5
+    },
+    "minecraft:stone_pressure_plate": {
+      "machina": 5,
+      "sensus": 5
+    },
+    "minecraft:sugar": {
+      "desiderium": 1,
+      "potentia": 1
+    },
+    "minecraft:torch": {
+      "lux": 5
+    },
+    "minecraft:trapped_chest": {
+      "vinculum": 10
+    }
+  },
+  "copies": {
+    "minecraft:black_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:black_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:black_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:black_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:blue_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:blue_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:blue_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:blue_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:brick": {
+      "add": {
+        "ignis": 1
+      },
+      "item": "minecraft:clay_ball",
+      "min": {}
+    },
+    "minecraft:brown_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:brown_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:brown_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:brown_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:chiseled_sandstone": {
+      "add": {
+        "ordo": 1
+      },
+      "item": "minecraft:sandstone",
+      "min": {}
+    },
+    "minecraft:chiseled_stone_bricks": {
+      "add": {
+        "ordo": 1
+      },
+      "item": "minecraft:stone_bricks",
+      "min": {}
+    },
+    "minecraft:cracked_stone_bricks": {
+      "add": {
+        "perditio": 1
+      },
+      "item": "minecraft:stone_bricks",
+      "min": {}
+    },
+    "minecraft:cut_sandstone": {
+      "add": {
+        "ordo": 1
+      },
+      "item": "minecraft:sandstone",
+      "min": {}
+    },
+    "minecraft:cyan_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:cyan_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:cyan_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:cyan_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:enchanted_book": {
+      "add": {},
+      "item": "minecraft:book",
+      "min": {}
+    },
+    "minecraft:gray_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:gray_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:gray_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:gray_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:green_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:green_dye": {
+      "add": {
+        "aqua": 1,
+        "ignis": 1
+      },
+      "item": "minecraft:cactus",
+      "min": {}
+    },
+    "minecraft:green_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:green_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:green_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:lava_bucket": {
+      "add": {
+        "ignis": 15,
+        "terra": 5
+      },
+      "item": "minecraft:bucket",
+      "min": {}
+    },
+    "minecraft:light_blue_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:light_blue_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:light_blue_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:light_blue_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:light_gray_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:light_gray_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:light_gray_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:light_gray_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:lime_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:lime_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:lime_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:lime_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:magenta_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:magenta_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:magenta_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:magenta_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:milk_bucket": {
+      "add": {
+        "aqua": 5,
+        "bestia": 5,
+        "victus": 10
+      },
+      "item": "minecraft:bucket",
+      "min": {}
+    },
+    "minecraft:mossy_stone_bricks": {
+      "add": {
+        "herba": 1
+      },
+      "item": "minecraft:stone_bricks",
+      "min": {}
+    },
+    "minecraft:nether_brick": {
+      "add": {
+        "ignis": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:netherrack",
+      "min": {}
+    },
+    "minecraft:orange_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:orange_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:orange_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:orange_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:pink_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:pink_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:pink_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:pink_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:purple_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:purple_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:purple_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:red_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:red_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:red_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:red_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:terracotta": {
+      "add": {
+        "ignis": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:water_bucket": {
+      "add": {
+        "aqua": 20
+      },
+      "item": "minecraft:bucket",
+      "min": {}
+    },
+    "minecraft:white_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:white_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:white_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:white_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    },
+    "minecraft:yellow_concrete": {
+      "add": {
+        "aqua": 1,
+        "ordo": 1
+      },
+      "item": "minecraft:white_concrete_powder",
+      "min": {}
+    },
+    "minecraft:yellow_glazed_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:white_terracotta",
+      "min": {}
+    },
+    "minecraft:yellow_shulker_box": {
+      "add": {},
+      "item": "minecraft:purple_shulker_box",
+      "min": {}
+    },
+    "minecraft:yellow_terracotta": {
+      "add": {
+        "ignis": 1,
+        "sensus": 1
+      },
+      "item": "minecraft:clay",
+      "min": {}
+    }
+  },
+  "items": {
+    "minecraft:acacia_leaves": {
+      "herba": 5
+    },
+    "minecraft:acacia_log": {
+      "herba": 20
+    },
+    "minecraft:acacia_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:acacia_wood": {
+      "herba": 20
+    },
+    "minecraft:allium": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:andesite": {
+      "terra": 5
+    },
+    "minecraft:apple": {
+      "herba": 5,
+      "victus": 5
+    },
+    "minecraft:azure_bluet": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:baked_potato": {
+      "herba": 5,
+      "victus": 5
+    },
+    "minecraft:bedrock": {
+      "perditio": 25,
+      "tenebrae": 25,
+      "terra": 25,
+      "vacuos": 25
+    },
+    "minecraft:beef": {
+      "bestia": 5,
+      "terra": 5,
+      "victus": 5
+    },
+    "minecraft:beetroot": {
+      "desiderium": 1,
+      "herba": 5,
+      "victus": 5
+    },
+    "minecraft:beetroot_seeds": {
+      "herba": 5,
+      "victus": 1
+    },
+    "minecraft:birch_leaves": {
+      "herba": 5
+    },
+    "minecraft:birch_log": {
+      "herba": 20
+    },
+    "minecraft:birch_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:birch_wood": {
+      "herba": 20
+    },
+    "minecraft:blaze_rod": {
+      "ignis": 15,
+      "potentia": 5
+    },
+    "minecraft:blue_orchid": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:bone": {
+      "mortuus": 5,
+      "victus": 5
+    },
+    "minecraft:bone_meal": {
+      "herba": 1,
+      "mortuus": 1,
+      "victus": 2
+    },
+    "minecraft:brown_mushroom": {
+      "herba": 5,
+      "tenebrae": 2,
+      "terra": 2
+    },
+    "minecraft:brown_mushroom_block": {
+      "herba": 5,
+      "tenebrae": 2,
+      "terra": 2
+    },
+    "minecraft:cactus": {
+      "aqua": 5,
+      "aversio": 1,
+      "herba": 5
+    },
+    "minecraft:carrot": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 5
+    },
+    "minecraft:chainmail_boots": {
+      "metallum": 33
+    },
+    "minecraft:chainmail_chestplate": {
+      "metallum": 67
+    },
+    "minecraft:chainmail_helmet": {
+      "metallum": 42
+    },
+    "minecraft:chainmail_leggings": {
+      "metallum": 58
+    },
+    "minecraft:charcoal": {
+      "ignis": 10,
+      "potentia": 10
+    },
+    "minecraft:chicken": {
+      "aer": 5,
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:chorus_flower": {
+      "alienis": 5,
+      "herba": 5,
+      "sensus": 5
+    },
+    "minecraft:chorus_fruit": {
+      "alienis": 5,
+      "herba": 5,
+      "sensus": 5
+    },
+    "minecraft:chorus_plant": {
+      "alienis": 5,
+      "herba": 5
+    },
+    "minecraft:clay_ball": {
+      "aqua": 5,
+      "terra": 5
+    },
+    "minecraft:coal": {
+      "ignis": 10,
+      "potentia": 10
+    },
+    "minecraft:coal_ore": {
+      "ignis": 15,
+      "potentia": 15,
+      "terra": 5
+    },
+    "minecraft:coarse_dirt": {
+      "terra": 5
+    },
+    "minecraft:cobblestone": {
+      "perditio": 1,
+      "terra": 5
+    },
+    "minecraft:cobweb": {
+      "bestia": 1,
+      "vinculum": 5
+    },
+    "minecraft:cocoa_beans": {
+      "desiderium": 2,
+      "potentia": 2
+    },
+    "minecraft:cod": {
+      "aqua": 5,
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:cooked_beef": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_chicken": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_cod": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_mutton": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_porkchop": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_rabbit": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:cooked_salmon": {
+      "bestia": 5,
+      "fabrico": 1,
+      "victus": 5
+    },
+    "minecraft:copper_ingot": {
+      "metallum": 10,
+      "permutatio": 5
+    },
+    "minecraft:copper_ore": {
+      "metallum": 10,
+      "permutatio": 5,
+      "terra": 5
+    },
+    "minecraft:creeper_head": {
+      "ignis": 5,
+      "mortuus": 10,
+      "perditio": 5,
+      "spiritus": 10
+    },
+    "minecraft:dandelion": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:dark_oak_leaves": {
+      "herba": 5
+    },
+    "minecraft:dark_oak_log": {
+      "herba": 20
+    },
+    "minecraft:dark_oak_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:dark_oak_wood": {
+      "herba": 20
+    },
+    "minecraft:dead_bush": {
+      "herba": 5,
+      "perditio": 1
+    },
+    "minecraft:diamond": {
+      "desiderium": 15,
+      "vitreus": 15
+    },
+    "minecraft:diamond_horse_armor": {
+      "bestia": 5,
+      "praemunio": 20,
+      "vitreus": 15
+    },
+    "minecraft:diamond_ore": {
+      "desiderium": 15,
+      "terra": 5,
+      "vitreus": 15
+    },
+    "minecraft:diorite": {
+      "terra": 5
+    },
+    "minecraft:dirt": {
+      "terra": 5
+    },
+    "minecraft:dirt_path": {
+      "herba": 2,
+      "ordo": 2,
+      "terra": 5
+    },
+    "minecraft:dragon_breath": {
+      "alkimia": 10,
+      "ignis": 10,
+      "perditio": 10,
+      "tenebrae": 10
+    },
+    "minecraft:dragon_egg": {
+      "alienis": 15,
+      "bestia": 15,
+      "motus": 15,
+      "praecantatio": 5,
+      "tenebrae": 15
+    },
+    "minecraft:dragon_head": {
+      "ignis": 10,
+      "mortuus": 10,
+      "spiritus": 10,
+      "tenebrae": 10
+    },
+    "minecraft:egg": {
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:elytra": {
+      "motus": 15,
+      "volatus": 20
+    },
+    "minecraft:emerald": {
+      "desiderium": 10,
+      "vitreus": 15
+    },
+    "minecraft:emerald_ore": {
+      "desiderium": 10,
+      "terra": 5,
+      "vitreus": 15
+    },
+    "minecraft:end_portal_frame": {
+      "alienis": 10,
+      "motus": 10,
+      "potentia": 10,
+      "praecantatio": 5
+    },
+    "minecraft:end_rod": {
+      "ignis": 1,
+      "lux": 5
+    },
+    "minecraft:end_stone": {
+      "tenebrae": 5,
+      "terra": 5
+    },
+    "minecraft:ender_pearl": {
+      "alienis": 10,
+      "motus": 15
+    },
+    "minecraft:experience_bottle": {
+      "cognitio": 20
+    },
+    "minecraft:farmland": {
+      "aqua": 2,
+      "ordo": 2,
+      "terra": 5
+    },
+    "minecraft:feather": {
+      "aer": 5,
+      "volatus": 5
+    },
+    "minecraft:fern": {
+      "aer": 1,
+      "herba": 5
+    },
+    "minecraft:flint": {
+      "instrumentum": 5,
+      "terra": 5
+    },
+    "minecraft:ghast_tear": {
+      "alkimia": 10,
+      "exanimis": 5,
+      "spiritus": 10
+    },
+    "minecraft:glass": {
+      "vitreus": 5
+    },
+    "minecraft:glowstone_dust": {
+      "lux": 10,
+      "sensus": 5
+    },
+    "minecraft:gold_ingot": {
+      "desiderium": 10,
+      "metallum": 10
+    },
+    "minecraft:gold_ore": {
+      "desiderium": 10,
+      "metallum": 10,
+      "terra": 5
+    },
+    "minecraft:golden_horse_armor": {
+      "bestia": 5,
+      "metallum": 10,
+      "praemunio": 15
+    },
+    "minecraft:granite": {
+      "terra": 5
+    },
+    "minecraft:grass_block": {
+      "herba": 2,
+      "terra": 5
+    },
+    "minecraft:gravel": {
+      "perditio": 2,
+      "terra": 5
+    },
+    "minecraft:gunpowder": {
+      "alkimia": 5,
+      "ignis": 10,
+      "perditio": 10
+    },
+    "minecraft:ice": {
+      "gelum": 20
+    },
+    "minecraft:ink_sac": {
+      "aqua": 2,
+      "bestia": 2
+    },
+    "minecraft:iron_horse_armor": {
+      "bestia": 5,
+      "metallum": 15,
+      "praemunio": 10
+    },
+    "minecraft:iron_ingot": {
+      "metallum": 15
+    },
+    "minecraft:iron_ore": {
+      "metallum": 15,
+      "terra": 5
+    },
+    "minecraft:jungle_leaves": {
+      "herba": 5
+    },
+    "minecraft:jungle_log": {
+      "herba": 20
+    },
+    "minecraft:jungle_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:jungle_wood": {
+      "herba": 20
+    },
+    "minecraft:lapis_lazuli": {
+      "desiderium": 2,
+      "terra": 2
+    },
+    "minecraft:lapis_ore": {
+      "sensus": 15,
+      "terra": 5
+    },
+    "minecraft:large_fern": {
+      "aer": 1,
+      "herba": 5
+    },
+    "minecraft:leather": {
+      "bestia": 5,
+      "praemunio": 5
+    },
+    "minecraft:lilac": {
+      "aer": 1,
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:lily_pad": {
+      "aqua": 1,
+      "herba": 5
+    },
+    "minecraft:magma_block": {
+      "ignis": 10,
+      "terra": 5
+    },
+    "minecraft:melon_seeds": {
+      "herba": 5,
+      "victus": 1
+    },
+    "minecraft:melon_slice": {
+      "herba": 1
+    },
+    "minecraft:mossy_cobblestone": {
+      "herba": 3,
+      "perditio": 1,
+      "terra": 5
+    },
+    "minecraft:music_disc_11": {
+      "aer": 5,
+      "desiderium": 15,
+      "sensus": 15
+    },
+    "minecraft:music_disc_13": {
+      "aer": 5,
+      "aqua": 5,
+      "desiderium": 10,
+      "sensus": 15
+    },
+    "minecraft:music_disc_blocks": {
+      "aer": 5,
+      "desiderium": 10,
+      "instrumentum": 5,
+      "sensus": 15
+    },
+    "minecraft:music_disc_cat": {
+      "aer": 5,
+      "bestia": 5,
+      "desiderium": 10,
+      "sensus": 15
+    },
+    "minecraft:music_disc_chirp": {
+      "aer": 5,
+      "desiderium": 10,
+      "sensus": 15,
+      "terra": 5
+    },
+    "minecraft:music_disc_far": {
+      "aer": 5,
+      "alienis": 5,
+      "desiderium": 10,
+      "sensus": 15
+    },
+    "minecraft:music_disc_mall": {
+      "aer": 5,
+      "desiderium": 10,
+      "humanus": 5,
+      "sensus": 15
+    },
+    "minecraft:music_disc_mellohi": {
+      "aer": 5,
+      "desiderium": 10,
+      "fabrico": 5,
+      "sensus": 15
+    },
+    "minecraft:music_disc_stal": {
+      "aer": 5,
+      "desiderium": 10,
+      "sensus": 15,
+      "tenebrae": 5
+    },
+    "minecraft:music_disc_strad": {
+      "aer": 5,
+      "desiderium": 10,
+      "potentia": 5,
+      "sensus": 15
+    },
+    "minecraft:music_disc_wait": {
+      "aer": 5,
+      "desiderium": 10,
+      "sensus": 15,
+      "vinculum": 5
+    },
+    "minecraft:music_disc_ward": {
+      "aer": 5,
+      "desiderium": 10,
+      "sensus": 15,
+      "victus": 5
+    },
+    "minecraft:mutton": {
+      "bestia": 5,
+      "terra": 5,
+      "victus": 5
+    },
+    "minecraft:mycelium": {
+      "herba": 1,
+      "terra": 5,
+      "vitium": 1
+    },
+    "minecraft:name_tag": {
+      "bestia": 10,
+      "cognitio": 10
+    },
+    "minecraft:nether_quartz_ore": {
+      "terra": 5,
+      "vitreus": 10
+    },
+    "minecraft:nether_star": {
+      "alienis": 10,
+      "auram": 10,
+      "ordo": 20,
+      "praecantatio": 20
+    },
+    "minecraft:nether_wart": {
+      "alkimia": 3,
+      "herba": 1,
+      "vitium": 2
+    },
+    "minecraft:netherrack": {
+      "ignis": 2,
+      "terra": 5
+    },
+    "minecraft:oak_leaves": {
+      "herba": 5
+    },
+    "minecraft:oak_log": {
+      "herba": 20
+    },
+    "minecraft:oak_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:oak_wood": {
+      "herba": 20
+    },
+    "minecraft:obsidian": {
+      "ignis": 5,
+      "tenebrae": 5,
+      "terra": 5
+    },
+    "minecraft:orange_tulip": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:oxeye_daisy": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:packed_ice": {
+      "gelum": 15,
+      "ordo": 5
+    },
+    "minecraft:peony": {
+      "aer": 1,
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:pink_tulip": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:player_head": {
+      "humanus": 10,
+      "mortuus": 10,
+      "spiritus": 10
+    },
+    "minecraft:podzol": {
+      "herba": 1,
+      "terra": 5
+    },
+    "minecraft:poisonous_potato": {
+      "herba": 5,
+      "mortuus": 5
+    },
+    "minecraft:popped_chorus_fruit": {
+      "alienis": 5,
+      "herba": 4,
+      "ignis": 1,
+      "sensus": 5
+    },
+    "minecraft:poppy": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:porkchop": {
+      "bestia": 5,
+      "terra": 5,
+      "victus": 5
+    },
+    "minecraft:potato": {
+      "herba": 5,
+      "terra": 5,
+      "victus": 5
+    },
+    "minecraft:prismarine_crystals": {
+      "aqua": 5,
+      "lux": 5,
+      "vitreus": 5
+    },
+    "minecraft:prismarine_shard": {
+      "aqua": 5,
+      "terra": 5
+    },
+    "minecraft:pufferfish": {
+      "aqua": 5,
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:pumpkin": {
+      "herba": 10
+    },
+    "minecraft:pumpkin_seeds": {
+      "herba": 5,
+      "victus": 1
+    },
+    "minecraft:quartz": {
+      "vitreus": 5
+    },
+    "minecraft:rabbit": {
+      "bestia": 5,
+      "terra": 5,
+      "victus": 5
+    },
+    "minecraft:rabbit_foot": {
+      "alkimia": 5,
+      "bestia": 5,
+      "motus": 10,
+      "praemunio": 5
+    },
+    "minecraft:rabbit_hide": {
+      "bestia": 5,
+      "praemunio": 2
+    },
+    "minecraft:red_mushroom": {
+      "herba": 5,
+      "ignis": 2,
+      "tenebrae": 2
+    },
+    "minecraft:red_mushroom_block": {
+      "herba": 5,
+      "ignis": 2,
+      "tenebrae": 2
+    },
+    "minecraft:red_sand": {
+      "perditio": 5,
+      "terra": 5
+    },
+    "minecraft:red_tulip": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:redstone": {
+      "potentia": 10
+    },
+    "minecraft:redstone_ore": {
+      "potentia": 15,
+      "terra": 5
+    },
+    "minecraft:rose_bush": {
+      "aer": 1,
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:rotten_flesh": {
+      "humanus": 5,
+      "perditio": 5,
+      "victus": 5
+    },
+    "minecraft:saddle": {
+      "bestia": 10,
+      "motus": 10,
+      "ordo": 5
+    },
+    "minecraft:salmon": {
+      "aqua": 5,
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:sand": {
+      "perditio": 5,
+      "terra": 5
+    },
+    "minecraft:short_grass": {
+      "aer": 1,
+      "herba": 5
+    },
+    "minecraft:shulker_shell": {
+      "alienis": 5,
+      "bestia": 5,
+      "praemunio": 10,
+      "vacuos": 5
+    },
+    "minecraft:skeleton_skull": {
+      "exanimis": 10,
+      "mortuus": 10,
+      "spiritus": 10
+    },
+    "minecraft:slime_ball": {
+      "alkimia": 1,
+      "aqua": 5,
+      "victus": 5
+    },
+    "minecraft:snowball": {
+      "gelum": 1
+    },
+    "minecraft:soul_sand": {
+      "spiritus": 3,
+      "terra": 3,
+      "vinculum": 1
+    },
+    "minecraft:spawner": {
+      "bestia": 20,
+      "exanimis": 20,
+      "motus": 20,
+      "praecantatio": 20
+    },
+    "minecraft:spider_eye": {
+      "bestia": 5,
+      "mortuus": 5,
+      "sensus": 5
+    },
+    "minecraft:sponge": {
+      "terra": 5,
+      "vacuos": 5,
+      "vinculum": 5
+    },
+    "minecraft:spruce_leaves": {
+      "herba": 5
+    },
+    "minecraft:spruce_log": {
+      "herba": 20
+    },
+    "minecraft:spruce_sapling": {
+      "herba": 15,
+      "victus": 5
+    },
+    "minecraft:spruce_wood": {
+      "herba": 20
+    },
+    "minecraft:stone": {
+      "terra": 5
+    },
+    "minecraft:string": {
+      "bestia": 5,
+      "fabrico": 1
+    },
+    "minecraft:sugar_cane": {
+      "aer": 2,
+      "aqua": 3,
+      "herba": 5
+    },
+    "minecraft:sunflower": {
+      "aer": 1,
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:tall_grass": {
+      "aer": 1,
+      "herba": 5
+    },
+    "minecraft:totem_of_undying": {
+      "exanimis": 10,
+      "ordo": 10,
+      "perditio": 10,
+      "victus": 25
+    },
+    "minecraft:tripwire_hook": {
+      "machina": 5,
+      "sensus": 5,
+      "vinculum": 5
+    },
+    "minecraft:tropical_fish": {
+      "aqua": 5,
+      "bestia": 5,
+      "victus": 5
+    },
+    "minecraft:vine": {
+      "herba": 5
+    },
+    "minecraft:wet_sponge": {
+      "aqua": 5,
+      "terra": 5,
+      "vinculum": 5
+    },
+    "minecraft:wheat": {
+      "herba": 5,
+      "victus": 5
+    },
+    "minecraft:wheat_seeds": {
+      "herba": 5,
+      "victus": 1
+    },
+    "minecraft:white_tulip": {
+      "herba": 5,
+      "sensus": 5,
+      "victus": 1
+    },
+    "minecraft:white_wool": {
+      "bestia": 15,
+      "fabrico": 5
+    },
+    "minecraft:wither_skeleton_skull": {
+      "exanimis": 10,
+      "mortuus": 10,
+      "spiritus": 10
+    },
+    "minecraft:zombie_head": {
+      "humanus": 10,
+      "mortuus": 10,
+      "spiritus": 10
+    }
+  },
+  "minimums": {
+    "minecraft:bone_meal": {
+      "sensus": 5
+    },
+    "minecraft:bow": {
+      "aversio": 10,
+      "volatus": 5
+    },
+    "minecraft:brown_dye": {
+      "sensus": 5
+    },
+    "minecraft:chainmail_boots": {
+      "praemunio": 4
+    },
+    "minecraft:chainmail_chestplate": {
+      "praemunio": 20
+    },
+    "minecraft:chainmail_helmet": {
+      "praemunio": 8
+    },
+    "minecraft:chainmail_leggings": {
+      "praemunio": 16
+    },
+    "minecraft:cocoa_beans": {
+      "sensus": 5
+    },
+    "minecraft:cyan_dye": {
+      "sensus": 5
+    },
+    "minecraft:diamond_axe": {
+      "instrumentum": 16
+    },
+    "minecraft:diamond_boots": {
+      "praemunio": 12
+    },
+    "minecraft:diamond_chestplate": {
+      "praemunio": 32
+    },
+    "minecraft:diamond_helmet": {
+      "praemunio": 12
+    },
+    "minecraft:diamond_hoe": {
+      "instrumentum": 16
+    },
+    "minecraft:diamond_leggings": {
+      "praemunio": 24
+    },
+    "minecraft:diamond_pickaxe": {
+      "instrumentum": 16
+    },
+    "minecraft:diamond_shovel": {
+      "instrumentum": 16
+    },
+    "minecraft:diamond_sword": {
+      "aversio": 16
+    },
+    "minecraft:golden_axe": {
+      "instrumentum": 4
+    },
+    "minecraft:golden_boots": {
+      "praemunio": 4
+    },
+    "minecraft:golden_chestplate": {
+      "praemunio": 20
+    },
+    "minecraft:golden_helmet": {
+      "praemunio": 8
+    },
+    "minecraft:golden_hoe": {
+      "instrumentum": 4
+    },
+    "minecraft:golden_leggings": {
+      "praemunio": 12
+    },
+    "minecraft:golden_pickaxe": {
+      "instrumentum": 4
+    },
+    "minecraft:golden_shovel": {
+      "instrumentum": 4
+    },
+    "minecraft:golden_sword": {
+      "aversio": 4
+    },
+    "minecraft:gray_dye": {
+      "sensus": 5
+    },
+    "minecraft:green_dye": {
+      "sensus": 5
+    },
+    "minecraft:ink_sac": {
+      "sensus": 5
+    },
+    "minecraft:iron_axe": {
+      "instrumentum": 12
+    },
+    "minecraft:iron_boots": {
+      "praemunio": 8
+    },
+    "minecraft:iron_chestplate": {
+      "praemunio": 24
+    },
+    "minecraft:iron_helmet": {
+      "praemunio": 8
+    },
+    "minecraft:iron_hoe": {
+      "instrumentum": 12
+    },
+    "minecraft:iron_leggings": {
+      "praemunio": 20
+    },
+    "minecraft:iron_pickaxe": {
+      "instrumentum": 12
+    },
+    "minecraft:iron_shovel": {
+      "instrumentum": 12
+    },
+    "minecraft:iron_sword": {
+      "aversio": 12
+    },
+    "minecraft:lapis_lazuli": {
+      "sensus": 5
+    },
+    "minecraft:leather_boots": {
+      "praemunio": 4
+    },
+    "minecraft:leather_chestplate": {
+      "praemunio": 12
+    },
+    "minecraft:leather_helmet": {
+      "praemunio": 4
+    },
+    "minecraft:leather_leggings": {
+      "praemunio": 8
+    },
+    "minecraft:light_blue_dye": {
+      "sensus": 5
+    },
+    "minecraft:light_gray_dye": {
+      "sensus": 5
+    },
+    "minecraft:lime_dye": {
+      "sensus": 5
+    },
+    "minecraft:magenta_dye": {
+      "sensus": 5
+    },
+    "minecraft:orange_dye": {
+      "sensus": 5
+    },
+    "minecraft:pink_dye": {
+      "sensus": 5
+    },
+    "minecraft:purple_dye": {
+      "sensus": 5
+    },
+    "minecraft:red_dye": {
+      "sensus": 5
+    },
+    "minecraft:shears": {
+      "instrumentum": 16
+    },
+    "minecraft:stone_axe": {
+      "instrumentum": 8
+    },
+    "minecraft:stone_hoe": {
+      "instrumentum": 8
+    },
+    "minecraft:stone_pickaxe": {
+      "instrumentum": 8
+    },
+    "minecraft:stone_shovel": {
+      "instrumentum": 8
+    },
+    "minecraft:stone_sword": {
+      "aversio": 8
+    },
+    "minecraft:wooden_axe": {
+      "instrumentum": 4
+    },
+    "minecraft:wooden_hoe": {
+      "instrumentum": 4
+    },
+    "minecraft:wooden_pickaxe": {
+      "instrumentum": 4
+    },
+    "minecraft:wooden_shovel": {
+      "instrumentum": 4
+    },
+    "minecraft:wooden_sword": {
+      "aversio": 4
+    },
+    "minecraft:yellow_dye": {
+      "sensus": 5
+    }
+  }
+}

@@ -876,8 +876,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 if(mx>=px&&mx<px+13&&my>=y&&my<y+13)g.setTooltipForNextFrame(font,
                     knownComponent?Component.translatable("tc.aspect."+component):message("aspect_unknown"),mx,my);
             }
-            if(mx>=x&&mx<x+size&&my>=y&&my<y+size)g.setTooltipForNextFrame(font,
-                name.copy().append("\n").append(message(components.isEmpty()?"aspect_primal":"aspect_compound")),mx,my);
+            if(mx>=x&&mx<x+pageWidth-31&&my>=y&&my<y+size)g.setTooltipForNextFrame(font,
+                name.copy().append("\n").append(Component.translatable("tc.aspect.description."+aspect)).append("\n").append(message(components.isEmpty()?"aspect_primal":"aspect_compound")),mx,my);
         }
     }
 
