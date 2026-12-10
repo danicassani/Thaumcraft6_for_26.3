@@ -826,8 +826,11 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             drawKnowledgeType(g,pageX(1),pageY,true,mx,my);
         }else if(panel==Panel.ASPECTS)drawAspects(g,mx,my);
         int pages=panelPages();
-        if(pages>1)centeredText(g,Component.literal((panelPage+1)+" / "+pages),bookX+bookW/2,
-            bookY+bookH-PANEL_PAGER_OFFSET+4,.82F,INK);
+        if(pages>1){
+            int middle=bookX+bookW/2,pagerY=bookY+bookH-PANEL_PAGER_OFFSET;
+            g.fill(middle-15,pagerY+1,middle+15,pagerY+PANEL_PAGER_HEIGHT-1,0xf2eadab9);
+            centeredText(g,Component.literal((panelPage+1)+" / "+pages),middle,pagerY+4,.82F,INK);
+        }
     }
     private void drawInlineKnowledge(GuiGraphicsExtractor g,int x,int y,int mx,int my){
         drawHeading(g,message("knowledge_panel"),x);
@@ -935,7 +938,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 return;
             }
             if(kind.equals("back")){
-                centeredText(g,Component.literal("‹"),x+w/2,y+2,1.12F,0xff7c3026);
+                g.fill(x,y,x+w,y+h,isHovered||isFocused()?0xffead5a2:0xe6ded0ac);
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,76,404,w,h,40,24,512,512);
                 return;
             }
             if(kind.equals("knowledge")||kind.equals("aspects")){
