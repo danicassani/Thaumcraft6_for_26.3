@@ -6,7 +6,7 @@ plugins {
 }
 def neoForgeVersion = providers.gradleProperty('neoForgeVersion')
 def minecraftVersion = providers.gradleProperty('minecraftVersion')
-version = "6.1.BETA26-port.89-neoforge${neoForgeVersion.get()}"
+version = "6.1.BETA26-port.90-neoforge${neoForgeVersion.get()}"
 group = 'griglog.thaumcraft'
 base.archivesName = 'thaumcraft'
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)

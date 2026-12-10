@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,6 +80,7 @@ public final class AspectCoverageProbe {
    if(original.getAsJsonObject("minimums").has(key))source.add("tc6-equipment-or-dye-rule");
    if(original.getAsJsonObject("adapted_minimums").has(key))source.add("modern-equipment-adaptation");
    if(item==Items.POTION||item==Items.SPLASH_POTION||item==Items.LINGERING_POTION||item==Items.TIPPED_ARROW)source.add("tc6-potion-rule");
+   if(!AspectCatalog.family(stack).isEmpty())source.add("item-family-rule");
    if(source.isEmpty()){
     if(aspects.isEmpty())source.add("composition-pending");
     else if(base.getAsJsonObject("items").has(key)||supplement.getAsJsonObject("items").has(key))source.add("port-definition");
@@ -135,6 +137,7 @@ public final class AspectCoverageProbe {
    var aspects=AspectResolver.item(level,new ItemStack(equipment.getKey()));
    ScanProbe.check(aspects.getOrDefault("instrumentum",0)>=equipment.getValue(),"Equipment lacks Instrumentum: "+equipment.getKey());
   }
+  verifyItemFamilies(player,level);
   ScanProbe.check(AspectResolver.item(level,new ItemStack(Items.SPONGE)).equals(Map.of("terra",5,"vacuos",5,"vinculum",5)),"Dry sponge has wrong composition");
   ScanProbe.check(AspectResolver.item(level,new ItemStack(Items.WET_SPONGE)).equals(Map.of("terra",5,"aqua",5,"vinculum",5)),"Wet sponge has wrong composition");
   ScanProbe.check(AspectResolver.item(level,new ItemStack(Items.WATER_BUCKET)).get("aqua")==20,"Water bucket lost TC6's aqua");
@@ -169,4 +172,40 @@ public final class AspectCoverageProbe {
   ScanProbe.check(studied!=null&&studied.known()&&studied.aspects().equals(Map.of("bestia",10,"perditio",10))&&!ScanningService.observe(player,cat),"Cat scan gave wrong aspects or allowed duplicate study");
   cat.discard();
  }
+
+ private static void verifyItemFamilies(Player player,ServerLevel level){
+  for(var item:BuiltInRegistries.ITEM){
+   var id=BuiltInRegistries.ITEM.getKey(item);
+   if(!id.getNamespace().equals("minecraft"))continue;
+   var stack=new ItemStack(item);
+   var family=AspectCatalog.family(stack);
+   if(!family.isEmpty())ScanProbe.check(AspectResolver.item(level,stack).equals(family),"Inconsistent item family for "+id);
+   if(stack.is(ItemTags.LOGS))ScanProbe.check(AspectResolver.item(level,stack).equals(Map.of("herba",20)),"Inconsistent log composition: "+id);
+   if(stack.is(ItemTags.LEAVES))ScanProbe.check(AspectResolver.item(level,stack).equals(Map.of("herba",5)),"Inconsistent leaves composition: "+id);
+   if(stack.is(ItemTags.SAPLINGS))ScanProbe.check(AspectResolver.item(level,stack).equals(Map.of("herba",15,"victus",5)),"Inconsistent sapling composition: "+id);
+   if(stack.is(ItemTags.BOATS)){
+    ScanProbe.check(family.getOrDefault("motus",0)==15&&family.getOrDefault("aqua",0)==10,"Boat lacks movement or water: "+id);
+    if(stack.is(ItemTags.CHEST_BOATS))ScanProbe.check(family.getOrDefault("vacuos",0)==11,"Chest boat lacks storage: "+id);
+   }
+  }
+  var expected=Map.of(
+    Items.OAK_BUTTON,Map.of("herba",2,"machina",5),
+    Items.STONE_BUTTON,Map.of("terra",3,"machina",5),
+    Items.POLISHED_BLACKSTONE_BUTTON,Map.of("terra",2,"machina",5),
+    Items.OAK_BOAT,Map.of("aqua",10,"herba",11,"motus",15),
+    Items.DARK_OAK_BOAT,Map.of("aqua",10,"herba",11,"motus",15),
+    Items.BAMBOO_CHEST_RAFT,Map.of("aqua",10,"herba",21,"motus",15,"vacuos",11));
+  for(var example:expected.entrySet()){
+   var stack=new ItemStack(example.getKey());
+   player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+   var menu=player.containerMenu;
+   var slot=menu.slots.stream().filter(s->s.getItem()==stack).findFirst().orElseThrow();
+   var reply=InventoryInspection.inspect(player,new InventoryInspection.Request(1,menu.containerId,slot.index));
+   ScanProbe.check(reply.known()&&reply.aspects().equals(example.getValue()),"Inventory tooltip returned wrong aspects for "+example.getKey()+": "+reply.aspects());
+  }
+  var silverwood=BuiltInRegistries.ITEM.getValue(Identifier.parse("thaumcraft:plank_silverwood"));
+  ScanProbe.check(AspectResolver.item(level,new ItemStack(silverwood)).equals(Map.of("auram",1,"herba",3)),"Silverwood planks lost their material aspect");
+  thaumcraft.Thaumcraft.LOGGER.info("ASPECT90_FAMILIES_OK: wood types, boats, storage, and the actual server inventory tooltip");
+ }
+
 }

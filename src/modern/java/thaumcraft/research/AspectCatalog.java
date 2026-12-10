@@ -6,6 +6,7 @@ import net.minecraft.core.registries.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import thaumcraft.crystals.CrystalContent;
 
@@ -13,6 +14,12 @@ public final class AspectCatalog {
     private static final JsonObject DATA=ResearchCatalog.load("aspects.json").getAsJsonObject();
     private static final JsonObject SUPPLEMENT=ResearchCatalog.load("aspect-supplement.json").getAsJsonObject();
     private static final JsonObject VANILLA_TC6=ResearchCatalog.load("vanilla-tc6-aspects.json").getAsJsonObject();
+    private static final JsonObject ITEM_FAMILIES=ResearchCatalog.load("item-families.json").getAsJsonObject();
+    private record ItemFamily(TagKey<Item> tag,Map<String,Integer> aspects){}
+    private static final List<ItemFamily> FAMILIES=ITEM_FAMILIES.getAsJsonObject("tags").entrySet().stream()
+        .map(entry->new ItemFamily(TagKey.create(Registries.ITEM,Identifier.parse(entry.getKey())),values(entry.getValue().getAsJsonObject())))
+        .toList();
+
     public record VanillaCopy(ItemStack parent,Map<String,Integer> additions,Map<String,Integer> minimums){
         public Map<String,Integer> apply(Map<String,Integer> inherited){
             var result=new TreeMap<>(inherited);
@@ -23,8 +30,21 @@ public final class AspectCatalog {
     }
     private AspectCatalog(){}
     private static Map<String,Integer> values(JsonObject object){var result=new LinkedHashMap<String,Integer>();object.entrySet().forEach(e->result.put(e.getKey(),e.getValue().getAsInt()));return Map.copyOf(result);}
+    /** First matching tag wins, so a chest boat uses the more specific family. */
+    public static Map<String,Integer> family(ItemStack stack){
+        if(stack.isEmpty())return Map.of();
+        var id=BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if(!id.getNamespace().equals("minecraft")&&!id.getNamespace().equals("thaumcraft"))return Map.of();
+        var exact=ITEM_FAMILIES.getAsJsonObject("items").getAsJsonObject(id.toString());
+        if(exact!=null)return values(exact);
+        for(var family:FAMILIES)if(stack.is(family.tag()))return family.aspects();
+        return Map.of();
+    }
     public static Map<String,Integer> item(ItemStack stack){
-        if(stack.isEmpty())return Map.of();if(stack.is(thaumcraft.infusion.CuriosityContent.CURIO.get())){var type=thaumcraft.infusion.CuriosityContent.variant(stack);return switch(type){case "knowledge"->Map.of("cognitio",30);case "rites"->Map.of("cognitio",15,"alienis",5,"spiritus",5,"praecantatio",5);default->Map.of("cognitio",15,switch(type){case "arcane"->"praecantatio";case "preserved"->"bestia";case "ancient"->"mortuus";case "eldritch"->"alienis";default->"vitium";},15);};}if(stack.is(thaumcraft.alchemy.AlchemyContent.PHIAL.get())&&thaumcraft.alchemy.AlchemyContent.amount(stack)==10&&!thaumcraft.alchemy.AlchemyContent.aspect(stack).isEmpty())return Map.of(thaumcraft.alchemy.AlchemyContent.aspect(stack),10);if(stack.is(CrystalContent.ESSENCE.get()))return Map.of(CrystalContent.aspect(stack),1);
+        if(stack.isEmpty())return Map.of();
+        var family=family(stack);
+        if(!family.isEmpty()&&BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft"))return family;
+        if(stack.is(thaumcraft.infusion.CuriosityContent.CURIO.get())){var type=thaumcraft.infusion.CuriosityContent.variant(stack);return switch(type){case "knowledge"->Map.of("cognitio",30);case "rites"->Map.of("cognitio",15,"alienis",5,"spiritus",5,"praecantatio",5);default->Map.of("cognitio",15,switch(type){case "arcane"->"praecantatio";case "preserved"->"bestia";case "ancient"->"mortuus";case "eldritch"->"alienis";default->"vitium";},15);};}if(stack.is(thaumcraft.alchemy.AlchemyContent.PHIAL.get())&&thaumcraft.alchemy.AlchemyContent.amount(stack)==10&&!thaumcraft.alchemy.AlchemyContent.aspect(stack).isEmpty())return Map.of(thaumcraft.alchemy.AlchemyContent.aspect(stack),10);if(stack.is(CrystalContent.ESSENCE.get()))return Map.of(CrystalContent.aspect(stack),1);
         var definitions=DATA.getAsJsonObject("items");String id=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         var original=VANILLA_TC6.getAsJsonObject("items").getAsJsonObject(id);
         if(original!=null)return values(original);
@@ -50,7 +70,12 @@ public final class AspectCatalog {
         return BuiltInRegistries.ITEM.containsKey(id)?new ItemStack(BuiltInRegistries.ITEM.getValue(id)):ItemStack.EMPTY;
     }
     public static Map<String,Integer> augment(ItemStack stack,Map<String,Integer> base){
-        if(stack.isEmpty())return base;String id=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();var result=new TreeMap<>(base);
+        if(stack.isEmpty())return base;
+        var key=BuiltInRegistries.ITEM.getKey(stack.getItem());
+        var family=family(stack);
+        if(!family.isEmpty()&&key.getNamespace().equals("minecraft"))return family;
+        String id=key.toString();
+        var result=new TreeMap<>(base);
         var original=VANILLA_TC6.getAsJsonObject("complex").getAsJsonObject(id);
         if(original!=null)original.entrySet().forEach(e->result.merge(e.getKey(),e.getValue().getAsInt(),Integer::sum));
         else for(var source:List.of(DATA,SUPPLEMENT)){
@@ -61,6 +86,8 @@ public final class AspectCatalog {
             var minimums=VANILLA_TC6.getAsJsonObject(table).getAsJsonObject(id);
             if(minimums!=null)minimums.entrySet().forEach(e->result.merge(e.getKey(),e.getValue().getAsInt(),Math::max));
         }
+        // Preserve extra aspects of Thaumcraft materials, such as Auram in silverwood.
+        family.forEach(result::put);
         return Map.copyOf(result);
     }
     public static Map<String,Integer> entity(Entity entity){if(entity instanceof thaumcraft.pech.Pech p)return Map.of("humanus",10,"auram",5,"permutatio",10,p.variant()==0?"desiderium":p.variant()==1?"aversio":"praecantatio",5);if(entity instanceof thaumcraft.rifts.Wisp w){var aspects=new LinkedHashMap<String,Integer>();aspects.put("auram",5);aspects.put("volatus",5);aspects.merge(w.aspect(),5,Integer::sum);return Map.copyOf(aspects);}var id=BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();return entityType(id);}
