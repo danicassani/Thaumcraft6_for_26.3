@@ -241,12 +241,13 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         var entry=entry();
         boolean current=reading&&entry!=null&&menu.stage(menu.selected())>0&&menu.stage(menu.selected())<=entry.stages().size();
         int prevAt=panel==Panel.NONE?spread:panelPage,max=panel==Panel.NONE?spreads():panelPages();
-        place(back,bookX,Math.max(0,bookY-15),22,14,reading,true);
+        int leftMargin=pageX(0),rightMargin=2*bookX+bookW-leftMargin;
+        place(back,leftMargin,Math.max(2,bookY-16),22,14,reading,true);
         boolean pagedPanel=panel==Panel.ASPECTS||panel==Panel.RECIPES;
-        int middle=bookX+bookW/2,pagerY=bookY+bookH-PANEL_PAGER_OFFSET;
-        place(previous,pagedPanel?middle-47:bookX+7,pagedPanel?pagerY:footer,
+        int pagerY=bookY+bookH-PANEL_PAGER_OFFSET;
+        place(previous,pagedPanel?leftMargin:bookX+7,pagedPanel?pagerY:footer,
             pagedPanel?28:18,pagedPanel?PANEL_PAGER_HEIGHT:14,reading&&max>1,prevAt>0);
-        place(next,pagedPanel?middle+19:bookX+bookW-25,pagedPanel?pagerY:footer,
+        place(next,pagedPanel?rightMargin-28:bookX+bookW-25,pagedPanel?pagerY:footer,
             pagedPanel?28:18,pagedPanel?PANEL_PAGER_HEIGHT:14,reading&&max>1,prevAt+1<max);
         int indexWidth=Math.min(82,bookW/2-49),advanceWidth=Math.min(110,bookW/2-49);
         place(recipeIndex,bookX+bookW/4-indexWidth/2,footer,indexWidth,14,
@@ -826,11 +827,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             drawKnowledgeType(g,pageX(1),pageY,true,mx,my);
         }else if(panel==Panel.ASPECTS)drawAspects(g,mx,my);
         int pages=panelPages();
-        if(pages>1){
-            int middle=bookX+bookW/2,pagerY=bookY+bookH-PANEL_PAGER_OFFSET;
-            g.fill(middle-15,pagerY+1,middle+15,pagerY+PANEL_PAGER_HEIGHT-1,0xf2eadab9);
-            centeredText(g,Component.literal((panelPage+1)+" / "+pages),middle,pagerY+4,.82F,INK);
-        }
+        if(pages>1)centeredText(g,Component.literal((panelPage+1)+" / "+pages),
+            pageX(1)+pageWidth/2,bookY+bookH-PANEL_PAGER_OFFSET+4,.82F,INK);
     }
     private void drawInlineKnowledge(GuiGraphicsExtractor g,int x,int y,int mx,int my){
         drawHeading(g,message("knowledge_panel"),x);
@@ -928,17 +926,13 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 return;
             }
             if(kind.equals("previous")||kind.equals("next")){
-                if(panel!=Panel.NONE){
-                    boolean highlight=active&&(isHovered||isFocused());
-                    g.fill(x,y,x+w,y+h,highlight?0x60935c33:0x2873593c);
-                }
                 int iconWidth=Math.min(24,w);
+                if(active&&(isHovered||isFocused()))iconWidth=Math.min(26,w);
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x+(w-iconWidth)/2,y,kind.equals("next")?24:0,368,
                     iconWidth,h,24,16,512,512,active?-1:0x55ffffff);
                 return;
             }
             if(kind.equals("back")){
-                g.fill(x,y,x+w,y+h,isHovered||isFocused()?0xffead5a2:0xe6ded0ac);
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,76,404,w,h,40,24,512,512);
                 return;
             }
