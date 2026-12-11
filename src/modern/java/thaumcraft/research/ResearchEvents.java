@@ -1,7 +1,14 @@
 package thaumcraft.research;
 
 import net.neoforged.neoforge.common.NeoForge;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.*;
@@ -21,7 +28,12 @@ public final class ResearchEvents {
             if(!(event.getEntity() instanceof ServerPlayer player)||player.tickCount%20!=0)return;
             var state=ResearchService.state(player);if(state==null)return;var next=craftingKnowledge(player,movementKnowledge(player,state));
             next=ResearchDiscovery.reconcile(next,thaumcraft.persistence.PlayerWarpStore.read(player).result().map(w->w.permanent()+w.normal()>0).orElse(false));
-            boolean crystal=false;for(int i=0;i<player.getInventory().getContainerSize();i++)if(player.getInventory().getItem(i).is(CrystalContent.ESSENCE.get())){crystal=true;break;}
+            boolean crystal=false;
+            for(int i=0;i<player.getInventory().getContainerSize();i++){
+                var stack=player.getInventory().getItem(i);
+                if(stack.is(CrystalContent.ESSENCE.get()))crystal=true;
+                else if(stack.is(Items.WRITTEN_BOOK))restoreJournal(stack);
+            }
             if(crystal)next=next.flag("!gotcrystals");
             if(player.level().dimension().equals(Level.NETHER))next=next.flag("m_hellandback");
             if(player.level().dimension().equals(Level.END))next=next.flag("m_endoftheworld");
@@ -53,11 +65,25 @@ public final class ResearchEvents {
     }
     public static void dream(net.minecraft.world.entity.player.Player player){
         if(ResearchService.knows(player,"!gotdream")||!ResearchService.flag(player,"!gotdream"))return;
-        var journal=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WRITTEN_BOOK);
-        journal.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,new net.minecraft.world.item.component.WrittenBookContent(
-            net.minecraft.server.network.Filterable.passThrough("Strange Dream"),player.getName().getString(),0,
-            java.util.List.of(net.minecraft.server.network.Filterable.passThrough(Component.translatable("research.thaumcraft.journal.1")),net.minecraft.server.network.Filterable.passThrough(Component.translatable("research.thaumcraft.journal.2"))),true));
+        var journal=new ItemStack(Items.WRITTEN_BOOK);
+        journal.set(DataComponents.WRITTEN_BOOK_CONTENT,new WrittenBookContent(
+            Filterable.passThrough("Strange Dreams"),player.getName().getString(),0,
+            List.of(journalPage(1),journalPage(2),journalPage(3)),true));
         if(!player.getInventory().add(journal))net.minecraft.world.level.block.Block.popResource(player.level(),player.blockPosition(),journal);
         player.sendSystemMessage(Component.translatable("research.thaumcraft.dream"));
+    }
+
+    private static Filterable<Component> journalPage(int number){
+        return Filterable.passThrough(Component.translatable("research.thaumcraft.journal."+number));
+    }
+
+    private static void restoreJournal(ItemStack stack){
+        var book=stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        if(book==null||book.pages().size()!=2||!book.title().raw().equals("Strange Dream"))return;
+        if(!book.pages().get(0).equals(journalPage(1))||!book.pages().get(1).equals(journalPage(2)))return;
+        var pages=new ArrayList<>(book.pages());
+        pages.add(journalPage(3));
+        stack.set(DataComponents.WRITTEN_BOOK_CONTENT,new WrittenBookContent(
+            book.title(),book.author(),book.generation(),pages,book.resolved()));
     }
 }

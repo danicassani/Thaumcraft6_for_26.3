@@ -567,7 +567,11 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     }
 
     private void layoutText(){
-        if(!reading||stage()==null){textPages=List.of(List.of());return;}
+        if(!reading||stage()==null){
+            textPages=List.of(List.of());
+            pageCache="";
+            return;
+        }
         var definition=stage();
         int count=definition.crafts().size()+definition.items().size()+definition.research().size()+definition.costs().size();
         String body=body(),key=body+"\u0000"+pageWidth+":"+pageHeight+":"+menu.selected()+":"+menu.stage(menu.selected())+
@@ -958,7 +962,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             }
             if(kind.equals("recipe_index")||kind.equals("advance")||kind.equals("search"))
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
-            int color=reading?(active?0xff67341f:0xff89715c):PARCHMENT;
+            int color=reading?(active?0xff67341f:0xff30263b):PARCHMENT;
             float scale=Math.min(.83F,(w-5F)/Math.max(1,font.width(getMessage())));
             centeredText(g,getMessage(),x+w/2,y+(h-7)/2,scale,color);
             if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:PARCHMENT);
