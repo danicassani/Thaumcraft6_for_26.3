@@ -255,8 +255,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         place(advance,bookX+3*bookW/4-advanceWidth/2,footer,advanceWidth,14,normal&&current,menu.ready());
         if(current){
             boolean completes=ResearchService.nextStage(entry,menu.stage(menu.selected()))>entry.stages().size();
-            advance.setMessage(message(completes?"complete_action":"advance"));
-            if(menu.ready())advance.tip(advance.getMessage());
+            advance.setMessage(message(completes?"complete_button":"advance"));
+            if(menu.ready())advance.tip(message(completes?"complete_action":"advance"));
             else{
                 var tooltip=message("unmet_requirements").copy();
                 for(var goal:goals())if(!goal.complete()&&goal.type()!=GoalType.WARP)tooltip.append("\n").append(goal.title());
@@ -963,7 +963,12 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             if(kind.equals("recipe_index")||kind.equals("advance")||kind.equals("search"))
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
             int color=reading?(active?0xff67341f:0xff30263b):PARCHMENT;
-            if(kind.equals("advance"))g.nextStratum();
+            if(kind.equals("advance")){
+                g.nextStratum();
+                String caption=getMessage().getString();
+                g.text(font,caption,x+(w-font.width(caption))/2,y+(h-font.lineHeight)/2,color,false);
+                return;
+            }
             float scale=Math.min(.83F,(w-5F)/Math.max(1,font.width(getMessage())));
             centeredText(g,getMessage(),x+w/2,y+(h-7)/2,scale,color);
             if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:PARCHMENT);

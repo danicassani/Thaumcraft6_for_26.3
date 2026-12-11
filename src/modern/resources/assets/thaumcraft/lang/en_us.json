@@ -1551,6 +1551,7 @@
   "caster.thaumcraft.exchange_selected": "Sample: %s",
   "research.thaumcraft.complete_title": "Research complete",
   "research.thaumcraft.complete_action": "Complete research",
+  "research.thaumcraft.complete_button": "Complete",
   "research.thaumcraft.status_complete": "Completed",
   "research.thaumcraft.status_begin": "You have not begun this research.",
   "research.thaumcraft.unmet_requirements": "Requirements still missing",

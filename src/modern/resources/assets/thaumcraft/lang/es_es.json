@@ -1519,6 +1519,7 @@
   "caster.thaumcraft.exchange_selected": "Muestra: %s",
   "research.thaumcraft.complete_title": "Investigación completada",
   "research.thaumcraft.complete_action": "Completar investigación",
+  "research.thaumcraft.complete_button": "Completar",
   "research.thaumcraft.status_complete": "Completada",
   "research.thaumcraft.status_begin": "Aún no has empezado esta investigación.",
   "research.thaumcraft.unmet_requirements": "Requisitos pendientes",
