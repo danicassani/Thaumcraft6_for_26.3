@@ -963,6 +963,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             if(kind.equals("recipe_index")||kind.equals("advance")||kind.equals("search"))
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
             int color=reading?(active?0xff67341f:0xff30263b):PARCHMENT;
+            if(kind.equals("advance"))g.nextStratum();
             float scale=Math.min(.83F,(w-5F)/Math.max(1,font.width(getMessage())));
             centeredText(g,getMessage(),x+w/2,y+(h-7)/2,scale,color);
             if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:PARCHMENT);
