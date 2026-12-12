@@ -1,0 +1,25 @@
+{
+  "items": {
+    "minecraft:bamboo_mosaic": {"herba": 3},
+    "minecraft:bamboo_mosaic_slab": {"herba": 1},
+    "minecraft:bamboo_mosaic_stairs": {"herba": 3},
+    "minecraft:stone_button": {"machina": 5, "terra": 3},
+    "minecraft:polished_blackstone_button": {"machina": 5, "terra": 2}
+  },
+  "tags": {
+    "minecraft:chest_boats": {"aqua": 10, "herba": 21, "motus": 15, "vacuos": 11},
+    "minecraft:boats": {"aqua": 10, "herba": 11, "motus": 15},
+    "minecraft:wooden_buttons": {"herba": 2, "machina": 5},
+    "minecraft:wooden_doors": {"herba": 4, "machina": 5, "vinculum": 5},
+    "minecraft:wooden_fences": {"herba": 3},
+    "minecraft:fence_gates": {"herba": 7, "machina": 5, "vinculum": 5},
+    "minecraft:wooden_pressure_plates": {"herba": 4, "machina": 5, "sensus": 5},
+    "minecraft:wooden_shelves": {"herba": 15},
+    "minecraft:wooden_slabs": {"herba": 1},
+    "minecraft:wooden_stairs": {"herba": 3},
+    "minecraft:wooden_trapdoors": {"herba": 6, "motus": 5},
+    "minecraft:signs": {"herba": 4},
+    "minecraft:hanging_signs": {"herba": 15, "metallum": 3},
+    "minecraft:planks": {"herba": 3}
+  }
+}

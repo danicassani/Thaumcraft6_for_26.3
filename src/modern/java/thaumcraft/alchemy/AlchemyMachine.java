@@ -86,7 +86,7 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
     public AlchemyState snapshot(){return new AlchemyState(1,aspects,water.getFluidAmount(),heat,burn,burnTotal,cook,decay);}
     private void changed(){setChanged();if(level instanceof ServerLevel){sync();level.updateNeighbourForOutputSignal(worldPosition,getBlockState().getBlock());}}
     @Override public Component getDisplayName(){return Component.translatable("block.thaumcraft."+switch(kind()){case CRUCIBLE->"crucible";case SMELTER->net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath();case ALEMBIC->"alembic";case JAR->"jar_normal";case VOID_JAR->"jar_void";});}
-    @Override public AbstractContainerMenu createMenu(int id,Inventory inv,Player p){return new AlchemyMenu(id,inv,this);}
+    @Override public AbstractContainerMenu createMenu(int id,Inventory inv,Player p){return kind()==AlchemyBlock.Kind.CRUCIBLE?null:new AlchemyMenu(id,inv,this);}
     public int comparator(){return total()==0?0:Math.min(15,1+(int)(14F*total()/capacity()));}
     public int color(){if(total()==0)return 0xFF4080FF;long red=0,green=0,blue=0;for(var e:aspects.entrySet()){int c=CrystalAspects.COLORS.get(e.getKey());red+=((c>>16)&255)*e.getValue();green+=((c>>8)&255)*e.getValue();blue+=(c&255)*e.getValue();}return 0xFF000000|((int)(red/total())<<16)|((int)(green/total())<<8)|(int)(blue/total());}
     @Override public void serverTick(){
@@ -170,17 +170,29 @@ public final class AlchemyMachine extends thaumcraft.devices.AuraDeviceEntity im
         held.shrink(1);if(held.isEmpty())p.setItemInHand(hand,result);else if(!p.getInventory().add(result))Block.popResource(level,worldPosition,result);p.getInventory().setChanged();return InteractionResult.SUCCESS;
     }
     public InteractionResult interact(Player p,InteractionHand hand){
-        var held=p.getItemInHand(hand);if(held.is(thaumcraft.content.SimpleContent.ITEMS.get("jar_brace").get()))return brace(p,hand);if(held.is(thaumcraft.essentia.EssentiaContent.LABEL.get()))return label(p,hand,getBlockState().getValue(AlchemyBlock.FACING));if(held.is(thaumcraft.essentia.EssentiaContent.RESONATOR.get()))return InteractionResult.PASS;
+        var held=p.getItemInHand(hand);
+        if(kind()==AlchemyBlock.Kind.CRUCIBLE)return interactCrucible(p,hand,held);
+        if(held.is(thaumcraft.content.SimpleContent.ITEMS.get("jar_brace").get()))return brace(p,hand);if(held.is(thaumcraft.essentia.EssentiaContent.LABEL.get()))return label(p,hand,getBlockState().getValue(AlchemyBlock.FACING));if(held.is(thaumcraft.essentia.EssentiaContent.RESONATOR.get()))return InteractionResult.PASS;
         if(held.isEmpty()&&p.isShiftKeyDown()&&(jar()||kind()==AlchemyBlock.Kind.ALEMBIC)&&!filter.isEmpty()){if(!level.isClientSide()&&valid(p)&&supported()){filter="";Block.popResource(level,worldPosition,new ItemStack(thaumcraft.essentia.EssentiaContent.LABEL.get()));changed();}return InteractionResult.SUCCESS;}
         if(held.is(ResearchContent.METER.get()))return InteractionResult.PASS;
-        if(held.is(AlchemyContent.PHIAL.get())&&kind()!=AlchemyBlock.Kind.CRUCIBLE)return phial(p,hand);
+        if(held.is(AlchemyContent.PHIAL.get()))return phial(p,hand);
         if(level.isClientSide())return InteractionResult.SUCCESS;if(!valid(p)||!supported())return InteractionResult.FAIL;
-        if(kind()==AlchemyBlock.Kind.CRUCIBLE){
-            if(held.is(Items.WATER_BUCKET)){if(water.getFluidAmount()>=1000)return InteractionResult.FAIL;water.fill(new FluidStack(Fluids.WATER,1000));if(!p.getAbilities().instabuild)p.setItemInHand(hand,new ItemStack(Items.BUCKET));return InteractionResult.SUCCESS;}
-            if(held.isEmpty()&&p.isShiftKeyDown()){dump();return InteractionResult.SUCCESS;}
-            if(!held.isEmpty()){return process(held,p)?InteractionResult.SUCCESS:InteractionResult.FAIL;}
-        }
         p.openMenu(this);return InteractionResult.SUCCESS;
+    }
+    private InteractionResult interactCrucible(Player player,InteractionHand hand,ItemStack held){
+        boolean fill=held.is(Items.WATER_BUCKET);
+        boolean empty=held.isEmpty()&&player.isShiftKeyDown();
+        if(!fill&&!empty)return InteractionResult.PASS;
+        if(level.isClientSide())return InteractionResult.SUCCESS;
+        if(!valid(player)||!supported())return InteractionResult.FAIL;
+        if(empty){
+            dump();
+            return InteractionResult.SUCCESS;
+        }
+        if(water.getFluidAmount()>=1000)return InteractionResult.FAIL;
+        water.fill(new FluidStack(Fluids.WATER,1000));
+        if(!player.getAbilities().instabuild)player.setItemInHand(hand,new ItemStack(Items.BUCKET));
+        return InteractionResult.SUCCESS;
     }
     public InteractionResult label(Player p,InteractionHand hand,Direction face){
         if(!(jar()||kind()==AlchemyBlock.Kind.ALEMBIC)||face.getAxis()==Direction.Axis.Y)return InteractionResult.FAIL;

@@ -21,6 +21,6 @@ public final class AlchemyScreen extends AbstractContainerScreen<AlchemyMenu>{
         for(var slot:menu.slots)if(slot.isActive())g.fill(leftPos+slot.x-1,topPos+slot.y-1,leftPos+slot.x+17,topPos+slot.y+17,0xFF17141F);
     }
     @EventBusSubscriber(modid=Thaumcraft.MODID,value=Dist.CLIENT) public static final class Registration{
-        @SubscribeEvent public static void setup(RegisterMenuScreensEvent e){e.register(AlchemyContent.MENU.get(),AlchemyScreen::new);}
+        @SubscribeEvent public static void setup(RegisterMenuScreensEvent e){e.register(AlchemyContent.MENU.get(),AlchemyScreen::new);e.register(AlchemyContent.SMELTER_MENU.get(),SmelterScreen::new);}
     }
 }

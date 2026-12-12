@@ -175,7 +175,8 @@ final class BookRecipePage {
             var amount=cost.getValue().getAsString();
             graphics.text(font,amount,px+17-font.width(amount),py+9,0xffffffff,true);
             if(hover(px,py,18,16))graphics.setTooltipForNextFrame(font,
-                message("recipe_aspect",Component.translatable("tc.aspect."+cost.getKey()),cost.getValue().getAsInt()),mouseX,mouseY);
+                message("recipe_aspect",Component.translatable("tc.aspect."+cost.getKey()),cost.getValue().getAsInt()).copy()
+                    .append("\n").append(Component.translatable("tc.aspect.description."+cost.getKey())),mouseX,mouseY);
         }
     }
 

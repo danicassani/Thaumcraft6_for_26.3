@@ -1,9 +1,14 @@
 package thaumcraft.alchemy;
 
 import java.util.*;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.*;
 import thaumcraft.crafting.ArcaneRecipe;
 import thaumcraft.research.AspectCatalog;
@@ -15,6 +20,8 @@ public final class AspectResolver {
         Rule(ItemStack result,List<Optional<Ingredient>> ingredients,int width,int height,CraftingRecipe crafting,AlchemyRecipe alchemy,int vis){this(result,ingredients,width,height,crafting,alchemy,vis,null);}
     }
     private static final Map<RecipeManager,AspectResolver> MANAGERS=new WeakHashMap<>();
+    private record Brew(Holder<Potion> base,Item reagent){}
+    private final Map<Holder<Potion>,List<Brew>> brews=new HashMap<>();
     private final Map<Item,List<Rule>> rules=new HashMap<>();
     private final Map<Item,Map<String,Integer>> cache=new HashMap<>();
     private AspectResolver(RecipeManager manager){
@@ -32,16 +39,79 @@ public final class AspectResolver {
             }
             if(rule!=null&&!rule.result().isEmpty())rules.computeIfAbsent(rule.result().getItem(),k->new ArrayList<>()).add(rule);
         }
+        manager.getRecipes().stream().filter(recipe->recipe.value() instanceof BrewingRecipe)
+            .sorted(Comparator.comparing(recipe->recipe.id().identifier())).forEach(recipe->indexBrew((BrewingRecipe)recipe.value()));
     }
+    private void indexBrew(BrewingRecipe recipe){
+        var output=recipe.getOutput().create();
+        if(!output.is(Items.POTION))return;
+        var target=output.getOrDefault(DataComponents.POTION_CONTENTS,PotionContents.EMPTY).potion();
+        var sources=recipe.getInput().potions().flatMap(predicate->predicate.potions());
+        var reagent=recipe.getReagent().ingredient().items().map(Holder::value)
+            .min(Comparator.comparing(BuiltInRegistries.ITEM::getKey));
+        if(target.isEmpty()||sources.isEmpty()||reagent.isEmpty())return;
+        var paths=brews.computeIfAbsent(target.get(),key->new ArrayList<>());
+        sources.get().stream().filter(input->!input.equals(target.get())).forEach(input->paths.add(new Brew(input,reagent.get())));
+    }
+
+    private Set<Item> reagents(Holder<Potion> potion,Set<Holder<Potion>> path,int[] budget){
+        if(potion.equals(Potions.WATER))return new LinkedHashSet<>();
+        if(path.size()>=16||--budget[0]<0||!path.add(potion))return null;
+        try{
+            for(var brew:brews.getOrDefault(potion,List.of())){
+                var ingredients=reagents(brew.base(),path,budget);
+                if(ingredients!=null){
+                    ingredients.add(brew.reagent());
+                    return ingredients;
+                }
+            }
+            return null;
+        }finally{
+            path.remove(potion);
+        }
+    }
+
+    private Map<String,Integer> potion(ItemStack stack){
+        var potion=stack.get(DataComponents.POTION_CONTENTS);
+        if(potion==null||!(stack.is(Items.POTION)||stack.is(Items.SPLASH_POTION)||stack.is(Items.LINGERING_POTION)||stack.is(Items.TIPPED_ARROW)))return null;
+        if(stack.is(Items.POTION)&&potion.potion().isEmpty()&&potion.customEffects().isEmpty())return Map.of("aqua",5,"vitreus",5);
+        var values=new TreeMap<String,Integer>();
+        if(potion.potion().filter(Potions.WATER::equals).isPresent())values.put("aqua",5);
+        else{
+            var ingredients=potion.potion().map(type->reagents(type,new HashSet<>(),new int[]{128})).orElse(Set.of());
+            if(ingredients.isEmpty())values.putAll(Map.of("praecantatio",5,"alkimia",5));
+            else{
+                for(var ingredient:ingredients){
+                    resolve(new ItemStack(ingredient),new HashSet<>(),new int[]{1024},0).forEach((tag,amount)->values.merge(tag,amount,Integer::sum));
+                    values.merge("alkimia",3,Integer::sum);
+                }
+                values.replaceAll((tag,amount)->amount-(int)(amount*.66D));
+            }
+        }
+        String form=stack.is(Items.POTION)?"aqua":stack.is(Items.SPLASH_POTION)?"potentia":stack.is(Items.LINGERING_POTION)?"vinculum":"aversio";
+        values.merge(form,5,Integer::sum);
+        return Map.copyOf(values);
+    }
+
     public static Map<String,Integer> item(ServerLevel level,ItemStack stack){
         if(stack.isEmpty())return Map.of();var equipment=thaumcraft.equipment.EquipmentContent.cultAspects(level,stack);if(equipment!=null)return equipment;var direct=AspectCatalog.item(stack);if(!direct.isEmpty())return AspectCatalog.augment(stack,direct);
         if(stack.is(AlchemyContent.PHIAL.get()))return Map.of();
-        var manager=level.recipeAccess();var resolver=MANAGERS.computeIfAbsent(manager,AspectResolver::new);return resolver.resolve(stack,new HashSet<>(),new int[]{1024},0);
+        var manager=level.recipeAccess();var resolver=MANAGERS.computeIfAbsent(manager,AspectResolver::new);
+        var potion=resolver.potion(stack);
+        return potion==null?resolver.resolve(stack,new HashSet<>(),new int[]{1024},0):potion;
     }
     private Map<String,Integer> resolve(ItemStack stack,Set<Item> path,int[] budget,int depth){
         var direct=AspectCatalog.item(stack);if(!direct.isEmpty())return AspectCatalog.augment(stack,direct);
         Item item=stack.getItem();if(depth>=12||--budget[0]<0||path.contains(item))return Map.of();if(cache.containsKey(item))return cache.get(item);
-        path.add(item);Map<String,Integer> best=Map.of();int minimum=Integer.MAX_VALUE;
+        path.add(item);
+        var original=AspectCatalog.vanillaCopy(stack);
+        if(original!=null){
+            var result=AspectCatalog.augment(stack,original.apply(resolve(original.parent(),path,budget,depth+1)));
+            path.remove(item);
+            if(!result.isEmpty())cache.put(item,result);
+            return result;
+        }
+        Map<String,Integer> best=Map.of();int minimum=Integer.MAX_VALUE;
         for(var rule:rules.getOrDefault(item,List.of())){
             var sum=new TreeMap<String,Integer>();var chosen=new ArrayList<ItemStack>();boolean valid=true;
             int slot=0;

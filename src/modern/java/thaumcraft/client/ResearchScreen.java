@@ -45,6 +45,7 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     private static final int FRAME_EDGE=8;
     private static final int INK=0xff493224, MUTED=0xff775d43, PARCHMENT=0xffead5a2;
     private static final float TEXT_SCALE=.78F;
+    private static final int PANEL_PAGER_OFFSET=48, PANEL_PAGER_HEIGHT=16;
     private enum Panel { NONE, KNOWLEDGE, ASPECTS, RECIPES, RECIPE }
     private enum GoalType { CRAFT, DISCOVER, DELIVER, KNOWLEDGE, WARP }
     private record Goal(GoalType type, Component title, Component detail, ItemStack item, String icon,
@@ -240,17 +241,22 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         var entry=entry();
         boolean current=reading&&entry!=null&&menu.stage(menu.selected())>0&&menu.stage(menu.selected())<=entry.stages().size();
         int prevAt=panel==Panel.NONE?spread:panelPage,max=panel==Panel.NONE?spreads():panelPages();
-        place(back,bookX,Math.max(0,bookY-15),22,14,reading,true);
-        place(previous,bookX+7,footer,18,14,reading&&max>1,prevAt>0);
-        place(next,bookX+bookW-25,footer,18,14,reading&&max>1,prevAt+1<max);
+        int leftMargin=pageX(0),rightMargin=2*bookX+bookW-leftMargin;
+        place(back,leftMargin,Math.max(2,bookY-16),22,14,reading,true);
+        boolean pagedPanel=panel==Panel.ASPECTS||panel==Panel.RECIPES;
+        int pagerY=bookY+bookH-PANEL_PAGER_OFFSET;
+        place(previous,pagedPanel?leftMargin:bookX+7,pagedPanel?pagerY:footer,
+            pagedPanel?28:18,pagedPanel?PANEL_PAGER_HEIGHT:14,reading&&max>1,prevAt>0);
+        place(next,pagedPanel?rightMargin-28:bookX+bookW-25,pagedPanel?pagerY:footer,
+            pagedPanel?28:18,pagedPanel?PANEL_PAGER_HEIGHT:14,reading&&max>1,prevAt+1<max);
         int indexWidth=Math.min(82,bookW/2-49),advanceWidth=Math.min(110,bookW/2-49);
         place(recipeIndex,bookX+bookW/4-indexWidth/2,footer,indexWidth,14,
             reading&&panel!=Panel.RECIPE&&!bookmarks.isEmpty(),true);
         place(advance,bookX+3*bookW/4-advanceWidth/2,footer,advanceWidth,14,normal&&current,menu.ready());
         if(current){
             boolean completes=ResearchService.nextStage(entry,menu.stage(menu.selected()))>entry.stages().size();
-            advance.setMessage(message(completes?"complete_action":"advance"));
-            if(menu.ready())advance.tip(advance.getMessage());
+            advance.setMessage(message(completes?"complete_button":"advance"));
+            if(menu.ready())advance.tip(message(completes?"complete_action":"advance"));
             else{
                 var tooltip=message("unmet_requirements").copy();
                 for(var goal:goals())if(!goal.complete()&&goal.type()!=GoalType.WARP)tooltip.append("\n").append(goal.title());
@@ -355,7 +361,10 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
         if(panel==Panel.NONE)turn(Math.clamp(spread+direction,0,spreads()-1));
         else if(panel==Panel.RECIPE)turnVariant(direction);
         else{
-            panelPage=Math.clamp(panelPage+direction,0,panelPages()-1);
+            int target=Math.clamp(panelPage+direction,0,panelPages()-1);
+            if(target==panelPage)return;
+            panelPage=target;
+            if(minecraft.player!=null)minecraft.player.playSound(ResearchSounds.PAGE_TURN.get(),.58F,1);
             positionReader();
         }
     }
@@ -418,6 +427,12 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     @Override public boolean keyPressed(KeyEvent event){
         if(search!=null&&search.visible&&search.isFocused()&&event.key()!=InputConstants.KEY_ESCAPE)
             return search.keyPressed(event);
+        if(reading&&panelPages()>1){
+            if(event.key()==InputConstants.KEY_PAGEUP||event.key()==InputConstants.KEY_PAGEDOWN){
+                step(event.key()==InputConstants.KEY_PAGEUP?-1:1);
+                return true;
+            }
+        }
         return super.keyPressed(event);
     }
 
@@ -433,14 +448,16 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     public int visibleTopics(){return (int)nodes.stream().filter(b->b.visible).count();}
     public boolean readerLayoutFits(){
         if(!reading)return true;
-        for(var button:List.of(recipeIndex,advance,previous,next))
-            if(button.visible&&(button.getX()<bookX||button.getY()<bookY||button.getX()+button.getWidth()>bookX+bookW||button.getY()+button.getHeight()>bookY+bookH))
-                return false;
+        var controls=List.of(recipeIndex,advance,previous,next).stream().filter(button->button.visible).toList();
+        for(int i=0;i<controls.size();i++){
+            var button=controls.get(i);
+            var bounds=button.getRectangle();
+            if(bounds.left()<bookX||bounds.top()<bookY||bounds.right()>bookX+bookW||bounds.bottom()>bookY+bookH)return false;
+            for(int j=0;j<i;j++)if(bounds.overlaps(controls.get(j).getRectangle()))return false;
+        }
         layoutText();
         for(var page:textPages)for(var part:page)if(part.y()+part.height()>(int)(pageHeight/TEXT_SCALE))return false;
-        return previous.getX()+previous.getWidth()<=recipeIndex.getX()
-            &&recipeIndex.getX()+recipeIndex.getWidth()<=advance.getX()
-            &&advance.getX()+advance.getWidth()<=next.getX();
+        return true;
     }
     public String layoutDescription(){
         return "GUI "+width+"x"+height+"; book "+bookX+","+bookY+" "+bookW+"x"+bookH+"; text bottom "+(pageY+pageHeight);
@@ -550,7 +567,11 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
     }
 
     private void layoutText(){
-        if(!reading||stage()==null){textPages=List.of(List.of());return;}
+        if(!reading||stage()==null){
+            textPages=List.of(List.of());
+            pageCache="";
+            return;
+        }
         var definition=stage();
         int count=definition.crafts().size()+definition.items().size()+definition.research().size()+definition.costs().size();
         String body=body(),key=body+"\u0000"+pageWidth+":"+pageHeight+":"+menu.selected()+":"+menu.stage(menu.selected())+
@@ -809,7 +830,9 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             drawKnowledgeType(g,pageX(0),pageY,false,mx,my);
             drawKnowledgeType(g,pageX(1),pageY,true,mx,my);
         }else if(panel==Panel.ASPECTS)drawAspects(g,mx,my);
-        if(panelPages()>1)centeredText(g,Component.literal((panelPage+1)+" / "+panelPages()),bookX+bookW/2,bookY+bookH-36,.71F,MUTED);
+        int pages=panelPages();
+        if(pages>1)centeredText(g,Component.literal((panelPage+1)+" / "+pages),
+            pageX(1)+pageWidth/2,bookY+bookH-PANEL_PAGER_OFFSET+4,.82F,INK);
     }
     private void drawInlineKnowledge(GuiGraphicsExtractor g,int x,int y,int mx,int my){
         drawHeading(g,message("knowledge_panel"),x);
@@ -876,8 +899,8 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 if(mx>=px&&mx<px+13&&my>=y&&my<y+13)g.setTooltipForNextFrame(font,
                     knownComponent?Component.translatable("tc.aspect."+component):message("aspect_unknown"),mx,my);
             }
-            if(mx>=x&&mx<x+size&&my>=y&&my<y+size)g.setTooltipForNextFrame(font,
-                name.copy().append("\n").append(message(components.isEmpty()?"aspect_primal":"aspect_compound")),mx,my);
+            if(mx>=x&&mx<x+pageWidth-31&&my>=y&&my<y+size)g.setTooltipForNextFrame(font,
+                name.copy().append("\n").append(Component.translatable("tc.aspect.description."+aspect)).append("\n").append(message(components.isEmpty()?"aspect_primal":"aspect_compound")),mx,my);
         }
     }
 
@@ -906,9 +929,15 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,ref<0?0:24,368,w,h,24,16,512,512);
                 return;
             }
-            if(kind.equals("previous")||kind.equals("next")||kind.equals("back")){
-                String symbol=kind.equals("next")||kind.equals("variant")&&ref>0?"›":"‹";
-                centeredText(g,Component.literal(symbol),x+w/2,y+2,1.12F,active?0xff7c3026:0xffaf9a83);
+            if(kind.equals("previous")||kind.equals("next")){
+                int iconWidth=Math.min(24,w);
+                if(active&&(isHovered||isFocused()))iconWidth=Math.min(26,w);
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x+(w-iconWidth)/2,y,kind.equals("next")?24:0,368,
+                    iconWidth,h,24,16,512,512,active?-1:0x55ffffff);
+                return;
+            }
+            if(kind.equals("back")){
+                g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,76,404,w,h,40,24,512,512);
                 return;
             }
             if(kind.equals("knowledge")||kind.equals("aspects")){
@@ -933,7 +962,13 @@ public final class ResearchScreen extends AbstractContainerScreen<ResearchMenu> 
             }
             if(kind.equals("recipe_index")||kind.equals("advance")||kind.equals("search"))
                 g.blit(RenderPipelines.GUI_TEXTURED,BOOK,x,y,168,432,w,h,126,22,512,512);
-            int color=reading?(active?0xff67341f:0xff89715c):PARCHMENT;
+            int color=reading?(active?0xff67341f:0xff30263b):PARCHMENT;
+            if(kind.equals("advance")){
+                g.nextStratum();
+                String caption=getMessage().getString();
+                g.text(font,caption,x+(w-font.width(caption))/2,y+(h-font.lineHeight)/2,color,false);
+                return;
+            }
             float scale=Math.min(.83F,(w-5F)/Math.max(1,font.width(getMessage())));
             centeredText(g,getMessage(),x+w/2,y+(h-7)/2,scale,color);
             if(isHovered&&active)g.fill(x,y+h-1,x+w,y+h,reading?0xff9c6441:PARCHMENT);

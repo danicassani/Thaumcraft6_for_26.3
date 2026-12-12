@@ -4,9 +4,12 @@ import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import thaumcraft.crystals.CrystalContent;
 
 /** Bundled original research definitions, shared by the server and the book interface. */
@@ -67,5 +70,18 @@ public final class ResearchCatalog {
         if(parts.length==2){try{return stage>=Integer.parseInt(parts[1])&&stage>0;}catch(NumberFormatException ex){return false;}}
         return parts.length==1&&stage>entry.stages.size();
     }
-    public static String proof(ItemStack stack){var key=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();if(stack.is(thaumcraft.infusion.CuriosityContent.CURIO.get()))return key+"/"+thaumcraft.infusion.CuriosityContent.variant(stack);if(stack.is(thaumcraft.alchemy.AlchemyContent.PHIAL.get()))return key+(thaumcraft.alchemy.AlchemyContent.aspect(stack).isEmpty()?"":"/"+thaumcraft.alchemy.AlchemyContent.aspect(stack));if(stack.is(thaumcraft.theory.TheoryContent.CELESTIAL.get()))return key+"/"+thaumcraft.theory.TheoryContent.variant(stack);return key+(stack.is(CrystalContent.ESSENCE.get())?"/"+CrystalContent.aspect(stack):"");}
+    public static String proof(ItemStack stack){
+        var key=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        if(stack.is(Items.POTION)||stack.is(Items.SPLASH_POTION)||stack.is(Items.LINGERING_POTION)||stack.is(Items.TIPPED_ARROW)){
+            var potion=stack.get(DataComponents.POTION_CONTENTS);
+            if(potion!=null){
+                var type=potion.potion().flatMap(Holder::unwrapKey);
+                if(type.isPresent())return key+"/"+type.get().identifier();
+            }
+        }
+        if(stack.is(thaumcraft.infusion.CuriosityContent.CURIO.get()))return key+"/"+thaumcraft.infusion.CuriosityContent.variant(stack);
+        if(stack.is(thaumcraft.alchemy.AlchemyContent.PHIAL.get()))return key+(thaumcraft.alchemy.AlchemyContent.aspect(stack).isEmpty()?"":"/"+thaumcraft.alchemy.AlchemyContent.aspect(stack));
+        if(stack.is(thaumcraft.theory.TheoryContent.CELESTIAL.get()))return key+"/"+thaumcraft.theory.TheoryContent.variant(stack);
+        return key+(stack.is(CrystalContent.ESSENCE.get())?"/"+CrystalContent.aspect(stack):"");
+    }
 }

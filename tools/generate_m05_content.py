@@ -86,9 +86,9 @@ for locale,extra in translations.items():
   if '=' in line and not line.startswith('#'):
    k,v=line.split('=',1);legacy_lang[k]=v
  for aspect in aspects:
-  label=legacy_lang.get('tc.aspect.'+aspect,aspect)
+  label=aspect.capitalize()
   if locale=='es_es':label={'aer':'Aire','terra':'Tierra','ignis':'Fuego','aqua':'Agua','ordo':'Orden','perditio':'Entropía','vacuos':'Vacío','lux':'Luz','motus':'Movimiento','gelum':'Frío','vitreus':'Cristal','metallum':'Metal','victus':'Vida','mortuus':'Muerte','potentia':'Energía','permutatio':'Intercambio','auram':'Aura','alkimia':'Alquimia','vitium':'Corrupción','tenebrae':'Oscuridad','alienis':'Extrañeza','volatus':'Vuelo','herba':'Planta','instrumentum':'Herramienta','fabrico':'Fabricación','machina':'Mecanismo','vinculum':'Prisión','spiritus':'Espíritu','cognitio':'Mente','sensus':'Sentidos','aversio':'Aversión','praemunio':'Protección','desiderium':'Deseo','exanimis':'No muerto','bestia':'Bestia','humanus':'Humano','praecantatio':'Magia'}[aspect]
-  extra['item.thaumcraft.crystal_essence.'+aspect]=('Cristal de vis de '+label.lower() if locale=='es_es' else legacy_lang.get('item.crystal_essence.name','%s Vis Crystal').replace('%s',label))
-  if aspect in ['aer','ignis','aqua','terra','ordo','perditio','vitium']:extra['block.thaumcraft.crystal_'+aspect]=(label+' Crystal Cluster' if locale=='en_us' else 'Cristales de '+label.lower())
+  extra['item.thaumcraft.crystal_essence.'+aspect]=('Cristal de vis de '+label if locale=='es_es' else legacy_lang.get('item.crystal_essence.name','%s Vis Crystal').replace('%s',label))
+  if aspect in ['aer','ignis','aqua','terra','ordo','perditio','vitium']:extra['block.thaumcraft.crystal_'+aspect]=(label+' Crystal Cluster' if locale=='en_us' else 'Cristales de '+label)
  p=a/f'lang/{locale}.json';strings=json.loads(p.read_text());strings.update(extra);save(p,strings)
 print('7 crystal blocks, 37 essence aspects, 32 original-mesh growth variants, ambient grass and 3 devices generated.')
