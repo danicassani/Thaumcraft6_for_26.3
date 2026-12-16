@@ -14,7 +14,8 @@ model('tube_valve_open',{'textures':{'metal':'thaumcraft:blocks/base_metal','par
 model('tube_valve_closed',{'textures':{'metal':'thaumcraft:blocks/base_metal','particle':'thaumcraft:blocks/tube'},'elements':[box([5,5,5],[11,11,11],'#metal'),box([7,7,1],[9,9,5],'#metal'),box([3,7,0],[13,9,2],'#metal')]})
 model('tube_arrow',{'textures':{'metal':'thaumcraft:blocks/base_metal','particle':'thaumcraft:blocks/tube'},'elements':[box([7,7,3],[9,9,9],'#metal'),box([5,7,4],[11,9,6],'#metal'),box([6,7,3],[10,9,4],'#metal')]})
 rot={'north':{},'east':{'y':90},'south':{'y':180},'west':{'y':270},'up':{'x':270},'down':{'x':90}}
-side_rot={'down':{},'up':{'x':180},'north':{'x':90},'south':{'x':90,'y':180},'west':{'x':90,'y':270},'east':{'x':90,'y':90}}
+# The side models extend downward before blockstate rotation.
+side_rot={'down':{},'up':{'x':180},'north':{'x':90,'y':180},'south':{'x':90},'west':{'x':90,'y':90},'east':{'x':90,'y':270}}
 for kind in ['normal','valve','filter','restrict','oneway','buffer']:
  n='tube' if kind=='normal' else 'tube_'+kind
  core='tube_filter_core' if kind=='filter' else 'tube_buffer_core' if kind=='buffer' else 'tube_core'
