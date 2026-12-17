@@ -10,6 +10,7 @@ import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.Vec3;
 /** Original hostile fire bat: native flight, wet damage and a one-in-ten contact explosion. */
 public final class FireBat extends Bat {
+ private static final double PURSUIT_RANGE=6;
  private int cooldown;
  public FireBat(EntityType<? extends Bat> t,Level l){super(t,l);setResting(false);}
  public static AttributeSupplier attributes(){return Bat.createAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.ATTACK_DAMAGE,1).build();}
@@ -18,7 +19,7 @@ public final class FireBat extends Bat {
  protected void customServerAiStep(ServerLevel l){
   if(thaumcraft.config.ThaumcraftConfig.wussMode.get()||l.getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL){discard();return;}
   if(isInWaterOrRain()&&tickCount%20==0)hurtServer(l,damageSources().drown(),1);
-  setResting(false);if(cooldown>0)cooldown--;var target=l.getNearestPlayer(getX(),getY(),getZ(),12,true);
+  setResting(false);if(cooldown>0)cooldown--;var target=l.getNearestPlayer(getX(),getY(),getZ(),PURSUIT_RANGE,true);
   if(target==null){super.customServerAiStep(l);return;}
   var delta=target.getEyePosition().subtract(position());var movement=getDeltaMovement().scale(.7).add(delta.normalize().scale(.12));
   if(thaumcraft.thaumaturgy.SpellEngine.loadedLine(l,position(),position().add(movement))&&l.noCollision(this,getBoundingBox().move(movement)))setDeltaMovement(movement);else setDeltaMovement(Vec3.ZERO);
