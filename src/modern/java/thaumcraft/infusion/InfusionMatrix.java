@@ -21,6 +21,13 @@ import thaumcraft.content.*;
 import thaumcraft.research.*;
 
 public final class InfusionMatrix extends thaumcraft.devices.AuraDeviceEntity{
+    public static final int ASSEMBLY_TICKS = 50;
+    private static final int[] CORNERS = {-1, 1};
+    private int assemblyTicks;
+    private String assemblyStyle = "";
+    private boolean checkedPillars;
+    private float previousStartup, startup;
+    private int craftTicks;
     private InfusionJob job;
     private Tag unsupported;
     private float stability,replenish,cost=1;
@@ -40,17 +47,135 @@ public final class InfusionMatrix extends thaumcraft.devices.AuraDeviceEntity{
     private void flags(boolean active){var s=getBlockState().setValue(InfusionBlock.ACTIVE,active).setValue(InfusionBlock.CRAFTING,job!=null);if(level!=null&&s!=getBlockState())level.setBlockAndUpdate(worldPosition,s);}
     private boolean loaded(BlockPos p){return level!=null&&level.hasChunkAt(p);}
     private InfusionPedestal central(){var p=worldPosition.below(2);return loaded(p)&&level.getBlockEntity(p) instanceof InfusionPedestal t&&t.supported()?t:null;}
-    private boolean structureLoaded(){if(!loaded(worldPosition.below(2)))return false;for(int x:new int[]{-1,1})for(int z:new int[]{-1,1})if(!loaded(worldPosition.offset(x,-2,z)))return false;return true;}
-    private String style(){var center=central();if(center==null)return "";String style=center.getBlockState().is(InfusionContent.ARCANE.get())?"arcane":center.getBlockState().is(InfusionContent.ANCIENT.get())?"ancient":"eldritch";for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){var p=worldPosition.offset(x,-2,z);if(!loaded(p)||!level.getBlockState(p).is(SimpleContent.BLOCKS.get("pillar_"+style).get()))return "";}return style;}
-    public boolean assemble(Player player,ItemStack salis){
-        if(!(level instanceof ServerLevel)||!supported()||job!=null||central()==null)return false;
-        String style=central().getBlockState().is(InfusionContent.ARCANE.get())?"arcane":central().getBlockState().is(InfusionContent.ANCIENT.get())?"ancient":"eldritch";
-        if(!ResearchService.knows(player,style.equals("arcane")?"INFUSION":style.equals("ancient")?"INFUSIONANCIENT":"INFUSIONELDRITCH"))return false;
-        var stone=SimpleContent.BLOCKS.get(style.equals("arcane")?"stone_arcane":style.equals("ancient")?"stone_ancient":"stone_eldritch_tile").get();
-        boolean raw=true;for(int x:new int[]{-1,1})for(int z:new int[]{-1,1})for(int y:new int[]{-2,-1}){var p=worldPosition.offset(x,y,z);raw&=loaded(p)&&level.getBlockState(p).is(stone);}
-        if(!raw&&style().isEmpty())return false;
-        if(raw)for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){level.setBlockAndUpdate(worldPosition.offset(x,-1,z),Blocks.AIR.defaultBlockState());level.setBlockAndUpdate(worldPosition.offset(x,-2,z),SimpleContent.BLOCKS.get("pillar_"+style).get().defaultBlockState());}
-        if(!player.getAbilities().instabuild)salis.shrink(1);flags(true);surroundings();status="idle";changed();return true;
+    private boolean structureLoaded() {
+        if (!loaded(worldPosition.below(2))) return false;
+        for (int x : CORNERS) for (int z : CORNERS) if (!loaded(worldPosition.offset(x, -2, z))) return false;
+        return true;
+    }
+
+    private String pedestalStyle() {
+        var center = central();
+        if (center == null) return "";
+        if (center.getBlockState().is(InfusionContent.ARCANE.get())) return "arcane";
+        return center.getBlockState().is(InfusionContent.ANCIENT.get()) ? "ancient" : "eldritch";
+    }
+
+    private String style() {
+        String style = pedestalStyle();
+        if (style.isEmpty() || !structureLoaded()) return "";
+        Block pillar = SimpleContent.BLOCKS.get("pillar_" + style).get();
+        for (int x : CORNERS) for (int z : CORNERS) {
+            if (!level.getBlockState(worldPosition.offset(x, -2, z)).is(pillar)) return "";
+        }
+        return style;
+    }
+
+    private static Block assemblyStone(String style) {
+        return SimpleContent.BLOCKS.get(switch (style) {
+            case "ancient" -> "stone_ancient";
+            case "eldritch" -> "stone_eldritch_tile";
+            default -> "stone_arcane";
+        }).get();
+    }
+
+    private boolean hasRawColumns(Block stone) {
+        if (!structureLoaded()) return false;
+        for (int x : CORNERS) for (int z : CORNERS) {
+            var bottom = worldPosition.offset(x, -2, z);
+            if (!level.getBlockState(bottom).is(stone) || !level.getBlockState(bottom.above()).is(stone)) return false;
+        }
+        return true;
+    }
+
+    private void orientPillars(String style) {
+        BlockState pillar = SimpleContent.BLOCKS.get("pillar_" + style).get().defaultBlockState();
+        for (int x : CORNERS) for (int z : CORNERS) {
+            // The unrotated mesh leans toward positive X and Z.
+            Direction facing = x < 0
+                    ? (z < 0 ? Direction.NORTH : Direction.WEST)
+                    : (z < 0 ? Direction.EAST : Direction.SOUTH);
+            var pos = worldPosition.offset(x, -2, z);
+            var oriented = pillar.setValue(SimplePillarBlock.FACING, facing);
+            if (level.getBlockState(pos) != oriented) level.setBlockAndUpdate(pos, oriented);
+        }
+        checkedPillars = true;
+    }
+
+    public boolean assemble(Player player, ItemStack salis) {
+        if (!(level instanceof ServerLevel server) || !supported() || !player.mayBuild() || job != null || assemblyTicks > 0) return false;
+        String style = pedestalStyle();
+        if (style.isEmpty() || !ResearchService.knows(player, switch (style) {
+            case "ancient" -> "INFUSIONANCIENT";
+            case "eldritch" -> "INFUSIONELDRITCH";
+            default -> "INFUSION";
+        })) return false;
+
+        boolean raw = hasRawColumns(assemblyStone(style));
+        if (!raw && (style().isEmpty() || getBlockState().getValue(InfusionBlock.ACTIVE))) return false;
+        if (!player.getAbilities().instabuild) salis.shrink(1);
+        InfusionAssemblyEffects.begin(server, player, worldPosition);
+        if (raw) {
+            assemblyTicks = ASSEMBLY_TICKS;
+            assemblyStyle = style;
+            status = "assembling";
+            flags(false);
+            setChanged();
+        } else {
+            activate(server, style);
+        }
+        return true;
+    }
+
+    private void advanceAssembly(ServerLevel server) {
+        Block stone = assemblyStone(assemblyStyle);
+        if (!assemblyStyle.equals(pedestalStyle()) || !hasRawColumns(stone)) {
+            assemblyTicks = 0;
+            assemblyStyle = "";
+            status = "cancelled";
+            changed();
+            return;
+        }
+        --assemblyTicks;
+        setChanged();
+        if (assemblyTicks > 0) {
+            if (assemblyTicks % 10 == 0) {
+                for (int x : CORNERS) for (int z : CORNERS) {
+                    InfusionAssemblyEffects.sparkle(server, worldPosition.offset(x, -1, z), worldPosition);
+                }
+            }
+            return;
+        }
+        for (int x : CORNERS) for (int z : CORNERS) {
+            var top = worldPosition.offset(x, -1, z);
+            level.setBlockAndUpdate(top, Blocks.AIR.defaultBlockState());
+            InfusionAssemblyEffects.transform(server, top, stone.defaultBlockState());
+        }
+        activate(server, assemblyStyle);
+        assemblyStyle = "";
+    }
+
+    private void activate(ServerLevel server, String style) {
+        orientPillars(style);
+        flags(true);
+        surroundings();
+        status = "idle";
+        server.playSound(null, worldPosition, InfusionSounds.START.get(), net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1);
+        changed();
+    }
+
+    void clientTick() {
+        previousStartup = startup;
+        if (getBlockState().getValue(InfusionBlock.ACTIVE)) {
+            startup = Math.min(1, startup + Math.max(.001F, startup / 10));
+        } else {
+            startup = startup < .001F ? 0 : startup * .9F;
+        }
+        craftTicks = getBlockState().getValue(InfusionBlock.CRAFTING) ? Math.min(50, craftTicks + 1) : Math.max(0, craftTicks - 2);
+    }
+
+    public float startup(float partial) { return net.minecraft.util.Mth.lerp(partial, previousStartup, startup); }
+    public float instabilityMotion() {
+        return Math.min(6, 1 + (stability < 0 ? -stability * .66F : 1) * craftTicks / 50F);
     }
     /** Loaded block entities only: scanning never forces chunks. */
     private List<BlockEntity> nearby(int radius){var found=new ArrayList<BlockEntity>();if(!(level instanceof ServerLevel s))return found;for(int x=(worldPosition.getX()-radius)>>4;x<=(worldPosition.getX()+radius)>>4;x++)for(int z=(worldPosition.getZ()-radius)>>4;z<=(worldPosition.getZ()+radius)>>4;z++){var chunk=s.getChunkSource().getChunkNow(x,z);if(chunk!=null)for(var e:chunk.getBlockEntities().values()){var p=e.getBlockPos();if(Math.abs(p.getX()-worldPosition.getX())<=radius&&Math.abs(p.getZ()-worldPosition.getZ())<=radius&&Math.abs(p.getY()-worldPosition.getY())<=radius)found.add(e);}}return found;}
@@ -76,6 +201,14 @@ public final class InfusionMatrix extends thaumcraft.devices.AuraDeviceEntity{
     public void abort(){if(!supported())return;if(job!=null&&level instanceof ServerLevel server)server.playSound(null,worldPosition,InfusionSounds.FAIL.get(),net.minecraft.sounds.SoundSource.BLOCKS,1,.6F);job=null;offeringTicks=0;status="cancelled";flags(!style().isEmpty());changed();}
     @Override public void serverTick(){
         if(!(level instanceof ServerLevel server)||!supported()||!server.tickRateManager().runsNormally())return;ticks++;if(!structureLoaded()){status="unloaded";return;}
+        if (assemblyTicks > 0) {
+            advanceAssembly(server);
+            return;
+        }
+        if (!checkedPillars && getBlockState().getValue(InfusionBlock.ACTIVE)) {
+            String style = style();
+            if (!style.isEmpty()) orientPillars(style);
+        }
         if(ticks%100==0)surroundings();if(job!=null&&(!loaded(worldPosition.below(2))||job.offerings().stream().anyMatch(o->!loaded(o.position(worldPosition))))){status="unloaded";return;}
         if(ticks%20==0&&style().isEmpty()){if(job!=null)abort();flags(false);return;}
         if(!getBlockState().getValue(InfusionBlock.ACTIVE))return;
@@ -112,6 +245,6 @@ public final class InfusionMatrix extends thaumcraft.devices.AuraDeviceEntity{
         if(held.getItem() instanceof thaumcraft.thaumaturgy.CasterItem&&job==null&&start(player))return InteractionResult.SUCCESS;
         player.sendSystemMessage(Component.translatable("infusion.thaumcraft.status",Component.translatable("infusion.thaumcraft.state."+status),Math.round(stability*100)/100F,Math.round(replenish*1000)/1000F,job==null?0:AspectAmounts.total(job.remaining()),job==null?0:job.offerings().size()-job.consumed()));return InteractionResult.SUCCESS;
     }
-    @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);if(unsupported==null)out.store("infusion",InfusionState.CODEC,snapshot());else out.store("infusion",Codec.PASSTHROUGH,new Dynamic<>(NbtOps.INSTANCE,unsupported));}
-    @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);unsupported=null;job=null;stability=0;countdown=0;offeringTicks=0;var raw=in.read("infusion",Codec.PASSTHROUGH);if(raw.isPresent()){var tag=raw.get().convert(NbtOps.INSTANCE).getValue();var parsed=InfusionState.CODEC.parse(raw.get()).result();if(parsed.isPresent()){var s=parsed.get();job=s.job().orElse(null);stability=s.stability();countdown=s.countdown();offeringTicks=s.offeringTicks();}else unsupported=tag.copy();}status=job==null?"idle":"essence";ticks=99;}
+    @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);if(assemblyTicks>0){out.putInt("assembly_ticks",assemblyTicks);out.putString("assembly_style",assemblyStyle);}if(unsupported==null)out.store("infusion",InfusionState.CODEC,snapshot());else out.store("infusion",Codec.PASSTHROUGH,new Dynamic<>(NbtOps.INSTANCE,unsupported));}
+    @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);unsupported=null;job=null;stability=0;countdown=0;offeringTicks=0;var raw=in.read("infusion",Codec.PASSTHROUGH);if(raw.isPresent()){var tag=raw.get().convert(NbtOps.INSTANCE).getValue();var parsed=InfusionState.CODEC.parse(raw.get()).result();if(parsed.isPresent()){var s=parsed.get();job=s.job().orElse(null);stability=s.stability();countdown=s.countdown();offeringTicks=s.offeringTicks();}else unsupported=tag.copy();}assemblyStyle=in.getStringOr("assembly_style","");assemblyTicks=(job==null&&Set.of("arcane","ancient","eldritch").contains(assemblyStyle))?Math.clamp(in.getIntOr("assembly_ticks",0),0,ASSEMBLY_TICKS):0;status=assemblyTicks>0?"assembling":job==null?"idle":"essence";ticks=99;}
 }

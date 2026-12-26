@@ -866,6 +866,7 @@
   "infusion.thaumcraft.status": "%s | Stability %s (%s/cycle) | Essentia %s | Items %s",
   "infusion.thaumcraft.brain_xp": "Stored XP: %s / %s",
   "infusion.thaumcraft.knowledge": "You have gained knowledge.",
+  "infusion.thaumcraft.state.assembling": "Assembling the altar",
   "infusion.thaumcraft.state.idle": "Ready / use Salis Mundus to assemble",
   "infusion.thaumcraft.state.essence": "Drawing essentia",
   "infusion.thaumcraft.state.ingredients": "Consuming offerings",

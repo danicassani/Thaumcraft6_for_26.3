@@ -10,11 +10,19 @@ for name,old in [('pedestal_arcane','pedestal_normal'),('pedestal_ancient','pede
  v=json.loads((OLD/f'models/block/{old}.json').read_text());v.pop('__createdwith',None)
  if name=='jar_brain':v['render_type']='minecraft:cutout'
  save(AS/f'models/block/{name}.json',v)
-# Eight stone segments correspond to the original rotating matrix cubes.
-elements=[]
-for x in [3,9]:
- for y in [3,9]:
-  for z in [3,9]:elements.append(box([x,y,z],[x+4,y+4,z+4],'#stone'))
+# The inventory model uses the same dimensions and cube atlas as the world renderer.
+cube_uv = {'up':[4,0,8,4], 'down':[8,0,12,4], 'west':[0,4,4,8],
+           'north':[4,4,8,8], 'east':[8,4,12,8], 'south':[12,4,16,8]}
+half_cube = 3.6
+elements = []
+for x in (4, 12):
+ for y in (4, 12):
+  for z in (4, 12):
+   center = (x, y, z)
+   element = box([v-half_cube for v in center], [v+half_cube for v in center], '#stone')
+   for face, properties in element['faces'].items():
+    properties['uv'] = cube_uv[face]
+   elements.append(element)
 save(AS/'models/block/infusion_matrix.json',{'textures':{'stone':'thaumcraft:blocks/infuser_normal','particle':'thaumcraft:blocks/infuser_normal'},'elements':elements})
 for name in ['pedestal_arcane','pedestal_ancient','pedestal_eldritch','infusion_matrix','jar_brain']:
  save(AS/f'blockstates/{name}.json',{'variants':{'':{'model':'thaumcraft:block/'+name}}})
