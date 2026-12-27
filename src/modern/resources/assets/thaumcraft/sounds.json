@@ -88,6 +88,9 @@
       }
     ]
   },
+  "dust": {
+    "sounds": ["thaumcraft:dust"]
+  },
   "infusion_start": {
     "sounds": [
       {

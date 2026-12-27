@@ -59,15 +59,8 @@ en['research.BASEINFUSION.stage.1']="I am now ready to begin crafting enchanted 
 en['research.WARDEDJARS.stage.1']="Essentia can be stored almost indefinitely in §lWarded Jars§r. Tubes can fill and empty them, and phials transfer small amounts by hand.<BR>They would also make excellent containers for jam.<PAGE>A §lJar Label§r locks a jar to a single aspect. A filled jar supplies the aspect; an empty jar needs an encoded label.<BR>Craft a blank label with a full phial to encode it. The phial is returned empty. Placing a label on a filled jar uses that jar's aspect.<BR>A single encoded label in a crafting grid becomes blank again. Sneak-use a jar or alembic with an empty hand to remove its label.<PAGE>A §lBrass Lid Brace§r seals a jar against all essentia transfer except through its tube connections. Phials, infusion and remote mirrors cannot access a braced jar.<BR>Picking up the jar returns the brace separately, while the jar retains its contents and label."
 save(p,en)
 
-# GUI-only models: the old block models have no item pose, and the matrix atlas
-# is a 64px cube unwrap rather than a tiling stone texture. World renderers stay unchanged.
-from copy import deepcopy
+# GUI poses for the pedestal and matrix recipe illustrations.
 for name in ['pedestal_arcane','pedestal_ancient','pedestal_eldritch','infusion_matrix']:
- if name=='infusion_matrix':
-  model=deepcopy(json.loads((A/'models/block/infusion_matrix.json').read_text()))
-  uv={'up':[4,0,8,4],'down':[8,0,12,4],'west':[0,4,4,8],'north':[4,4,8,8],'east':[8,4,12,8],'south':[12,4,16,8]}
-  for element in model['elements']:
-   for face,value in element['faces'].items():value['uv']=uv[face]
- else:model={'parent':'thaumcraft:block/'+name}
+ model={'parent':'thaumcraft:block/'+name}
  model['gui_light']='front';model['display']={'gui':{'rotation':[30,225,0],'translation':[0,0,0],'scale':[.9,.9,.9] if name=='infusion_matrix' else [.65,.65,.65]}}
  save(A/f'models/item/{name}.json',model);save(A/f'items/{name}.json',{'model':{'type':'minecraft:model','model':'thaumcraft:item/'+name}})

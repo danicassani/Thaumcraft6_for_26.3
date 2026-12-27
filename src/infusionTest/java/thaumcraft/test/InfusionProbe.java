@@ -48,7 +48,17 @@ public final class InfusionProbe{
         for(int x:new int[]{-1,1})for(int z:new int[]{-1,1})for(int y:new int[]{-2,-1})l.setBlockAndUpdate(p.offset(x,y,z),SimpleContent.BLOCKS.get("stone_arcane").get().defaultBlockState());
         jar(l,p.offset(-4,-2,0),"aer",10);jar(l,p.offset(0,-2,4),"vitreus",10);jar(l,p.offset(0,-2,-4),"vinculum",5);
         player.setPos(p.getX()+.5,p.getY()-1,p.getZ()+.5);player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ArcaneContent.SALIS.get(),2));var m=(InfusionMatrix)l.getBlockEntity(p);var blocked=p.offset(1,-1,1);l.setBlockAndUpdate(blocked,Blocks.DIAMOND_BLOCK.defaultBlockState());check(!m.assemble(player,player.getMainHandItem())&&player.getMainHandItem().getCount()==2&&l.getBlockState(blocked).is(Blocks.DIAMOND_BLOCK),"Incomplete assembly consumed or changed blocks");l.setBlockAndUpdate(blocked,SimpleContent.BLOCKS.get("stone_arcane").get().defaultBlockState());
-        var context=new UseOnContext(player,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(p),Direction.UP,p,false));check(ArcaneContent.SALIS.get().useOn(context)==InteractionResult.SUCCESS&&player.getMainHandItem().getCount()==(player.getAbilities().instabuild?2:1)&&m.getBlockState().getValue(InfusionBlock.ACTIVE),"Native Salis did not assemble altar");check(l.getBlockState(blocked).isAir()&&l.getBlockState(p.offset(1,-2,1)).is(SimpleContent.BLOCKS.get("pillar_arcane").get()),"Assembly did not replace four stone columns");return m;
+        var context=new UseOnContext(player,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(p),Direction.UP,p,false));check(ArcaneContent.SALIS.get().useOn(context)==InteractionResult.SUCCESS&&player.getMainHandItem().getCount()==(player.getAbilities().instabuild?2:1), "Native Salis did not begin assembly");
+        step(m, InfusionMatrix.ASSEMBLY_TICKS - 1);
+        check(!m.getBlockState().getValue(InfusionBlock.ACTIVE) && !l.getBlockState(blocked).isAir(), "Columns changed before the Salis effect finished");
+        step(m, 1);
+        check(m.getBlockState().getValue(InfusionBlock.ACTIVE) && l.getBlockState(blocked).isAir(), "Assembly did not finish");
+        var facing = thaumcraft.content.SimplePillarBlock.FACING;
+        check(l.getBlockState(p.offset(-1,-2,-1)).getValue(facing) == Direction.NORTH
+                && l.getBlockState(p.offset(1,-2,-1)).getValue(facing) == Direction.EAST
+                && l.getBlockState(p.offset(1,-2,1)).getValue(facing) == Direction.SOUTH
+                && l.getBlockState(p.offset(-1,-2,1)).getValue(facing) == Direction.WEST, "Pillars do not face the center");
+        return m;
     }
     static int essence(ServerLevel l,BlockPos p){return ((AlchemyMachine)l.getBlockEntity(p.offset(-4,-2,0))).total()+((AlchemyMachine)l.getBlockEntity(p.offset(0,-2,4))).total()+((AlchemyMachine)l.getBlockEntity(p.offset(0,-2,-4))).total();}
     static void load(InfusionMatrix m,InfusionState state){var l=m.getLevel();var tag=m.saveWithoutMetadata(l.registryAccess());tag.put("infusion",InfusionState.CODEC.encodeStart(NbtOps.INSTANCE,state).getOrThrow());m.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,l.registryAccess(),tag));m.setChanged();}

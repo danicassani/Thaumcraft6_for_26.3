@@ -371,6 +371,7 @@
   "infusion.thaumcraft.status": "%s | Estabilidad %s (%s/ciclo) | Esencia %s | Objetos %s",
   "infusion.thaumcraft.brain_xp": "XP guardada: %s / %s",
   "infusion.thaumcraft.knowledge": "Has adquirido conocimiento.",
+  "infusion.thaumcraft.state.assembling": "Montando el altar",
   "infusion.thaumcraft.state.idle": "Preparada / usa Salis Mundus para montar",
   "infusion.thaumcraft.state.essence": "Absorbiendo esencia",
   "infusion.thaumcraft.state.ingredients": "Consumiendo ingredientes",
