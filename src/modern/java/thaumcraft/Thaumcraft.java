@@ -25,6 +25,7 @@ public final class Thaumcraft {
         modBus.addListener(thaumcraft.research.ResearchFeedback::registerPayloads);
         modBus.addListener(thaumcraft.research.ScanInspection::registerPayloads);
         modBus.addListener(thaumcraft.thaumaturgy.PlanControls::registerPayloads);
+        modBus.addListener(thaumcraft.thaumaturgy.FocalName::registerPayloads);
         modBus.addListener(thaumcraft.warp.WarpFeedback::registerPayloads);
         container.registerConfig(ModConfig.Type.CLIENT, ThaumcraftConfig.CLIENT, "thaumcraft-client.toml");
         container.registerConfig(ModConfig.Type.SYNCED, ThaumcraftConfig.SERVER, "thaumcraft-server.toml");
