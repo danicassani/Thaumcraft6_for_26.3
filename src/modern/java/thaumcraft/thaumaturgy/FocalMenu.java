@@ -9,7 +9,7 @@ import thaumcraft.research.ResearchCatalog;
 import thaumcraft.research.ResearchService;
 public final class FocalMenu extends AbstractContainerMenu {
     public static final int WIDTH = 314;
-    public static final int HEIGHT = 238;
+    public static final int HEIGHT = 240;
     public static final int PALETTE_MEDIUM = 31, PALETTE_EFFECT = 32, PALETTE_MODIFIER = 33, EMPTY_EFFECT = 34;
     private static final int DATA_COUNT = 35;
     private int selectedBranch,selectedEffect=-1,selectedKind;

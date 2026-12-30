@@ -327,7 +327,7 @@ public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
         if (!hasFocusItem()) {
             g.centeredText(font, label("canvas_issue_1"), leftPos + VIEW_X + VIEW_W / 2, topPos + 93, MUTED);
         } else if (inside(mouseX, mouseY) && !hoverNode(mouseX, mouseY)) {
-            g.setTooltipForNextFrame(font, label("canvas_help"), mouseX, mouseY);
+            g.setTooltipForNextFrame(font.split(label("canvas_help"), 148), mouseX, mouseY);
         }
     }
 
