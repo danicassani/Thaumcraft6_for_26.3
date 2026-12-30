@@ -46,9 +46,10 @@ public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
     private List<FocusCanvas.Node> nodes = List.of();
     private FocusProgram drawn;
     private int kind, lastSelection = -2, paletteMask = -1;
-    private boolean emptyEffect, dragging, syncName;
+    private boolean emptyEffect, dragging;
     private ItemStack namedStack = ItemStack.EMPTY;
     private EditBox name;
+    private String initialName = "";
     private float zoom = 1, panX, panY;
 
     public FocalScreen(FocalMenu menu, Inventory inventory, Component title) {
@@ -73,7 +74,11 @@ public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
     }
 
     private void send(int action) {
-        if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+        if (action == 0 && !name.getValue().equals(initialName)) {
+            ClientPacketDistributor.sendToServer(new FocalName(menu.containerId, name.getValue()));
+        } else if (minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+        }
     }
 
     @Override protected void init() {
@@ -108,27 +113,23 @@ public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
         addRenderableWidget(Button.builder(Component.literal("↺"), button -> center())
                 .bounds(leftPos + 164, topPos + 44, 18, 13).build())
                 .setTooltip(Tooltip.create(label("canvas_center")));
+        var oldName = name;
         name = addRenderableWidget(new EditBox(font, leftPos + 31, topPos + 24, 170, 16, label("name")));
         name.setMaxLength(FocalName.LIMIT);
         name.setHint(label("name"));
-        name.setResponder(value -> {
-            if (!syncName && hasFocusItem() && !menu.working()) {
-                ClientPacketDistributor.sendToServer(new FocalName(menu.containerId, value));
-            }
-        });
-        syncFocusName(true);
+        if (oldName == null) syncFocusName();
+        else name.setValue(oldName.getValue());
         containerTick();
     }
 
     private boolean hasFocusItem() { return menu.value(9) > 0; }
 
-    private void syncFocusName(boolean force) {
+    private void syncFocusName() {
         var stack = menu.getSlot(0).getItem();
-        if (!force && ItemStack.matches(stack, namedStack)) return;
+        if (ItemStack.matches(stack, namedStack)) return;
         namedStack = stack.copy();
-        syncName = true;
         name.setValue(stack.isEmpty() ? "" : stack.getHoverName().getString());
-        syncName = false;
+        initialName = name.getValue();
     }
 
     private void refreshPalette(int mask) {
@@ -213,7 +214,7 @@ public final class FocalScreen extends AbstractContainerScreen<FocalMenu> {
     @Override public void containerTick() {
         super.containerTick();
         if (name == null) return;
-        syncFocusName(false);
+        syncFocusName();
         boolean usable = hasFocusItem() && !menu.working();
         name.setEditable(usable);
         boolean missingEffect = menu.value(FocalMenu.EMPTY_EFFECT) == 1;

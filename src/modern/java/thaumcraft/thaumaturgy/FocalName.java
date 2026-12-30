@@ -22,7 +22,7 @@ public record FocalName(int containerId, String name) implements CustomPacketPay
         event.registrar("1").playToServer(TYPE, CODEC, (message, context) -> {
             var player = context.player();
             if (player.containerMenu instanceof FocalMenu menu && menu.containerId == message.containerId) {
-                menu.rename(player, message.name);
+                menu.craftNamed(player, message.name);
             }
         });
     }

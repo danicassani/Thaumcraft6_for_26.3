@@ -13,7 +13,6 @@ public final class FocalMenu extends AbstractContainerMenu {
     public static final int PALETTE_MEDIUM = 31, PALETTE_EFFECT = 32, PALETTE_MODIFIER = 33, EMPTY_EFFECT = 34;
     private static final int DATA_COUNT = 35;
     private int selectedBranch,selectedEffect=-1,selectedKind;
-    private String requestedName;
     private final java.util.List<Integer> address=new java.util.ArrayList<>();
     private FocusProgram node(){var n=table.draft.at(address);if(n==null){address.clear();selectedBranch=0;selectedEffect=-1;selectedKind=0;return table.draft;}return n;}
     private int selected(){return selectedBranch==1&&table!=null&&node().split()?1:0;}
@@ -38,8 +37,7 @@ public final class FocalMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player p,int b){
         if(table==null||!stillValid(p)||table.working())return false;
         if (b == 0) {
-            if (!table.start(p, requestedName)) return false;
-            requestedName = null;
+            if (!table.start(p)) return false;
         }
         else if(b>=FocusCanvas.FIRST_SELECT&&b<=FocusCanvas.LAST_SELECT){var nodes=FocusCanvas.nodes(table.draft);int index=b-FocusCanvas.FIRST_SELECT;if(index>=nodes.size())return false;var n=nodes.get(index);address.clear();address.addAll(n.address());selectedBranch=n.branch();selectedEffect=n.effect();selectedKind=n.kind();}
         else if(b==8){if(!node().split())return false;selectedBranch=1-selected();}
@@ -80,9 +78,9 @@ public final class FocalMenu extends AbstractContainerMenu {
                 && table.proposedEdit(button, selected(), address, effectIndex()) != null;
     }
 
-    void rename(Player player, String name) {
-        if (table != null && stillValid(player) && !working() && !inventory.getItem(0).isEmpty()) {
-            requestedName = net.minecraft.util.StringUtil.filterText(name).strip();
+    void craftNamed(Player player, String name) {
+        if (table != null && stillValid(player) && table.start(player, net.minecraft.util.StringUtil.filterText(name).strip())) {
+            broadcastChanges();
         }
     }
 
@@ -91,7 +89,6 @@ public final class FocalMenu extends AbstractContainerMenu {
         super.clicked(slot, button, input, player);
         if (table != null && before != inventory.getItem(0)) {
             table.reloadDraft();
-            requestedName = null;
             address.clear();
             selectedBranch = 0;
             selectedEffect = -1;
