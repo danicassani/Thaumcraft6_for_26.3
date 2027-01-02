@@ -1,6 +1,8 @@
 package thaumcraft.thaumaturgy;
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
@@ -16,7 +18,10 @@ import thaumcraft.devices.AuraDeviceEntity;
 import thaumcraft.research.ResearchService;
 public final class FocalEntity extends AuraDeviceEntity implements MenuProvider {
     public final SimpleContainer inventory=new SimpleContainer(10){public void setChanged(){super.setChanged();FocalEntity.this.setChanged();}};
-    public FocusProgram draft=new FocusProgram("touch",List.of(new FocusProgram.Effect("fire",1,1)));
+    public static final FocusProgram INITIAL_PROGRAM = new FocusProgram("touch", List.of(new FocusProgram.Effect("fire", 1, 1)));
+    public FocusProgram draft = INITIAL_PROGRAM;
+    private boolean emptyEffect;
+    private String pendingName;
     private FocusProgram pending;
     private int remaining,total;
     private UUID owner;
@@ -26,6 +31,25 @@ public final class FocalEntity extends AuraDeviceEntity implements MenuProvider 
     public int capacity(){return inventory.getItem(0).getItem() instanceof FocusItem f?f.capacity:0;}
     public boolean valid(Player p){return level!=null&&p.level()==level&&level.getBlockEntity(worldPosition)==this&&p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition))<=64;}
     public boolean knows(Player p,FocusProgram program){return program.knows(p);}
+
+    boolean emptyEffect() { return emptyEffect; }
+
+    void reloadDraft() {
+        var stack = inventory.getItem(0);
+        var saved = stack.get(ThaumaturgyContent.PROGRAM.get());
+        draft = saved == null ? INITIAL_PROGRAM : saved;
+        emptyEffect = saved == null;
+        setChanged();
+    }
+
+    FocusProgram proposedEdit(int button, int selected, List<Integer> address, int effect) {
+        var node = draft.at(address);
+        if (node == null || selected < 0 || selected > node.branches().size()) return null;
+        var edited = editProgram(node, button, selected, effect);
+        if (edited == null) return null;
+        var graph = draft.replaceAt(address, edited);
+        return graph.valid() ? graph : null;
+    }
     private record Payment(Container inventory,int slot,int amount){}
     private List<Payment> payments(Player p){
         var costs=new TreeMap<>(draft.crystals());var payments=new ArrayList<Payment>();
@@ -34,21 +58,33 @@ public final class FocalEntity extends AuraDeviceEntity implements MenuProvider 
         }
         return costs.values().stream().anyMatch(n->n>0)?null:List.copyOf(payments);
     }
-    public int craftIssue(Player p){if(working())return 6;if(capacity()==0)return 1;if(draft.complexity()>capacity())return 2;if(!knows(p,draft))return 3;if(!p.getAbilities().instabuild&&p.experienceLevel<draft.levels())return 4;return payments(p)==null?5:0;}
-    public boolean start(Player p){
+    public int craftIssue(Player p){if(working())return 6;if(capacity()==0)return 1;if(emptyEffect)return 7;if(draft.complexity()>capacity())return 2;if(!knows(p,draft))return 3;if(!p.getAbilities().instabuild&&p.experienceLevel<draft.levels())return 4;return payments(p)==null?5:0;}
+    public boolean start(Player p){ return start(p, null); }
+
+    boolean start(Player p, String name) {
         if(!(level instanceof ServerLevel)||!valid(p)||craftIssue(p)!=0)return false;
         var payments=payments(p);if(payments==null)return false;
         for(var payment:payments)payment.inventory.removeItem(payment.slot,payment.amount);
         if(!p.getAbilities().instabuild)p.giveExperienceLevels(-draft.levels());
-        pending=draft;remaining=total=draft.craftingVis(capacity());owner=p.getUUID();sync();return true;
+        pending=draft;pendingName=name;remaining=total=draft.craftingVis(capacity());owner=p.getUUID();
+        level.playSound(null, worldPosition, thaumcraft.infusion.InfusionSounds.START.get(), SoundSource.BLOCKS, 1, 1);
+        sync();return true;
     }
     @Override public void serverTick(){
         if(!(level instanceof ServerLevel l)||pending==null||l.getGameTime()%20!=0)return;
         // The focus is inaccessible during a job. A broken table drops the unfinished focus, never a free spell.
-        if(!(inventory.getItem(0).getItem() instanceof FocusItem f)||pending.complexity()>f.capacity){pending=null;remaining=total=0;sync();return;}
+        if(!(inventory.getItem(0).getItem() instanceof FocusItem f)||pending.complexity()>f.capacity){pending=null;pendingName=null;remaining=total=0;sync();return;}
         int radius=l.getBlockState(worldPosition.above()).is(thaumcraft.crafting.ArcaneContent.CHARGER.get())?1:0;
         int budget=Math.min(20,remaining);for(int x=-radius;x<=radius&&budget>0;x++)for(int z=-radius;z<=radius&&budget>0;z++){var pos=worldPosition.offset(x*16,0,z*16);int take=(int)AuraManager.drainVis(l,pos,budget,true);if(take>0){int paid=(int)AuraManager.drainVis(l,pos,take,false);remaining-=paid;budget-=paid;}}
-        if(remaining<=0){inventory.getItem(0).set(ThaumaturgyContent.PROGRAM.get(),pending);var p=owner==null?null:l.getServer().getPlayerList().getPlayer(owner);if(p!=null)ResearchService.recordCraft(p,inventory.getItem(0));pending=null;remaining=0;}
+        if(remaining<=0){var finished = inventory.getItem(0);
+            finished.set(ThaumaturgyContent.PROGRAM.get(), pending);
+            if (pendingName != null) {
+                if (pendingName.isEmpty()) finished.remove(DataComponents.CUSTOM_NAME);
+                else finished.set(DataComponents.CUSTOM_NAME, Component.literal(pendingName));
+            }
+            pendingName = null;
+            l.playSound(null, worldPosition, thaumcraft.infusion.InfusionSounds.COMPLETE.get(), SoundSource.BLOCKS, .6F, 1);
+            var p=owner==null?null:l.getServer().getPlayerList().getPlayer(owner);if(p!=null)ResearchService.recordCraft(p,inventory.getItem(0));pending=null;remaining=0;}
         sync();
     }
     public boolean edit(Player p,int button){return edit(p,button,0);}
@@ -58,9 +94,12 @@ public final class FocalEntity extends AuraDeviceEntity implements MenuProvider 
     }
     public boolean edit(Player p,int button,int selected,List<Integer> address,int effect){
         if(!valid(p)||working())return false;if(button==0)return start(p);
-        var node=draft.at(address);if(node==null||selected<0||selected>node.branches().size())return false;
-        var edited=editProgram(node,button,selected,effect);if(edited==null)return false;
-        var graph=draft.replaceAt(address,edited);if(!graph.valid())return false;draft=graph;sync();return true;
+        var graph = proposedEdit(button, selected, address, effect);
+        if (graph == null) return false;
+        draft = graph;
+        if (button >= 88 && button < 88 + FocusProgram.EFFECTS.size()) emptyEffect = false;
+        sync();
+        return true;
     }
     private FocusProgram editProgram(FocusProgram draft,int button,int selected,int effect){
         FocusProgram next=draft;var path=selected==0?draft.root():draft.branches().getFirst();var effects=new ArrayList<>(path.effects());int index=effect<0?effects.size()-1:Math.min(effect,effects.size()-1);var last=index<0?new FocusProgram.Effect("fire",1,1):effects.get(index);String medium=path.medium();int radius=path.radius(),seconds=path.seconds();boolean friendly=path.friendly();var projectile=path.projectile();
@@ -100,6 +139,6 @@ public final class FocalEntity extends AuraDeviceEntity implements MenuProvider 
     public Component getDisplayName(){return Component.translatable("block.thaumcraft.wand_workbench");}
     public AbstractContainerMenu createMenu(int id,Inventory inv,Player p){return new FocalMenu(id,inv,this);}
     @Override public void preRemoveSideEffects(BlockPos pos,BlockState state){super.preRemoveSideEffects(pos,state);if(level instanceof ServerLevel)for(int i=0;i<10;i++)Block.popResource(level,pos,inventory.removeItemNoUpdate(i));}
-    @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);for(int i=0;i<10;i++)if(!inventory.getItem(i).isEmpty())out.store("slot"+i,ItemStack.CODEC,inventory.getItem(i));out.store("draft",FocusProgram.CODEC,draft);if(pending!=null)out.store("pending",FocusProgram.CODEC,pending);out.putInt("remaining",remaining);out.putInt("total",total);if(owner!=null)out.putString("owner",owner.toString());}
-    @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);for(int i=0;i<10;i++)inventory.setItem(i,in.read("slot"+i,ItemStack.CODEC).orElse(ItemStack.EMPTY));draft=in.read("draft",FocusProgram.CODEC).orElse(draft);pending=in.read("pending",FocusProgram.CODEC).orElse(null);remaining=Math.clamp(in.getIntOr("remaining",0),0,100000);total=Math.clamp(in.getIntOr("total",remaining),remaining,100000);try{owner=UUID.fromString(in.getStringOr("owner",""));}catch(IllegalArgumentException e){owner=null;}}
+    @Override protected void saveAdditional(ValueOutput out){super.saveAdditional(out);for(int i=0;i<10;i++)if(!inventory.getItem(i).isEmpty())out.store("slot"+i,ItemStack.CODEC,inventory.getItem(i));out.store("draft",FocusProgram.CODEC,draft);if(emptyEffect)out.putBoolean("empty_effect",true);if(pending!=null){out.store("pending",FocusProgram.CODEC,pending);if(pendingName!=null)out.putString("pending_name",pendingName);}out.putInt("remaining",remaining);out.putInt("total",total);if(owner!=null)out.putString("owner",owner.toString());}
+    @Override protected void loadAdditional(ValueInput in){super.loadAdditional(in);for(int i=0;i<10;i++)inventory.setItem(i,in.read("slot"+i,ItemStack.CODEC).orElse(ItemStack.EMPTY));draft=in.read("draft",FocusProgram.CODEC).orElse(draft);emptyEffect=in.getBooleanOr("empty_effect",false);pending=in.read("pending",FocusProgram.CODEC).orElse(null);pendingName=pending==null?null:in.getString("pending_name").orElse(null);remaining=Math.clamp(in.getIntOr("remaining",0),0,100000);total=Math.clamp(in.getIntOr("total",remaining),remaining,100000);try{owner=UUID.fromString(in.getStringOr("owner",""));}catch(IllegalArgumentException e){owner=null;}}
 }
